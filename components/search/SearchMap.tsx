@@ -26,7 +26,12 @@ interface SearchMapProps {
   card?: ReactNode;
   onSearchHere?: (area: MapArea) => void;
   searchHereLoading?: boolean;
+  /** The picked pin: the map moves so it sits in the top centre, clear of the card below. */
+  focusOn?: { latitude: number; longitude: number } | null;
 }
+
+/** Where the picked pin rests: this far down from the top of the map (fraction of its height). */
+const FOCUS_FROM_TOP = 0.2;
 
 /** The smallest a zoom may make the map (degrees of latitude shown): a few dozen metres. */
 const MIN_LATITUDE_DELTA = 0.0003;
@@ -42,6 +47,7 @@ export const SearchMap = ({
   card,
   onSearchHere,
   searchHereLoading,
+  focusOn,
 }: SearchMapProps) => {
   const dispatch = useDispatch();
   const { myLocation } = useMyLocation();
@@ -76,6 +82,25 @@ export const SearchMap = ({
       mapRef.current?.animateCamera(cam);
     });
   };
+
+  // A picked pin goes to the top centre of the map, at the zoom the user chose: the map's centre
+  // is put south of the pin, so the pin lands in the upper part, above the card.
+  const focusLatitude = focusOn?.latitude;
+  const focusLongitude = focusOn?.longitude;
+  useEffect(() => {
+    if (focusLatitude == null || focusLongitude == null) return;
+    const region = regionRef.current;
+    const latitudeDelta = region?.latitudeDelta ?? 0.02;
+    const longitudeDelta = region?.longitudeDelta ?? 0.02;
+    animateTo({
+      latitude: focusLatitude - latitudeDelta * (0.5 - FOCUS_FROM_TOP),
+      longitude: focusLongitude,
+      latitudeDelta,
+      longitudeDelta,
+    });
+    // animateTo only touches refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusLatitude, focusLongitude]);
 
   // Where the user is: the device's position when it may be asked for (a simulator or a phone
   // without a profile place has no other), the profile's place otherwise.
