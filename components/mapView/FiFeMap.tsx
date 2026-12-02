@@ -21,7 +21,12 @@ const DEFAULT_CENTER = {
  * see app.config.js): only Google Maps can wear the app's purple / cream style.
  */
 const IOS_HAS_GOOGLE_MAPS = !!process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS;
-const useAppleMaps = Platform.OS === "ios" && !IOS_HAS_GOOGLE_MAPS;
+// EXPO_PUBLIC_IOS_MAP_PROVIDER=apple forces Apple Maps even with a key (a restart of Metro is
+// enough, no native rebuild): the way back when the Google tiles stay blank, e.g. a key that
+// the Maps SDK for iOS does not accept.
+const useAppleMaps =
+  Platform.OS === "ios" &&
+  (!IOS_HAS_GOOGLE_MAPS || process.env.EXPO_PUBLIC_IOS_MAP_PROVIDER === "apple");
 
 const FiFeMap = forwardRef<MapView, FiFeMapProps>(
   ({ initialCamera, customMapStyle, children, ...props }, ref) => {
