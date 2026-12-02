@@ -32,16 +32,18 @@ jest.mock("@/components/mapView/mapView", () => {
 });
 // How many times the map was created: it must be once, however many tabs are visited.
 const mockMapMounts = jest.fn();
+const mockAnimateToRegion = jest.fn();
 jest.mock("@/components/mapView/FiFeMap", () => {
   const React = require("react");
   const { Pressable, View } = require("react-native");
-  const FiFeMap = ({
+  const FiFeMap = React.forwardRef(({
     children,
     onPress,
   }: {
     children?: React.ReactNode;
     onPress?: () => void;
-  }) => {
+  }, ref: React.Ref<unknown>) => {
+    React.useImperativeHandle(ref, () => ({ animateToRegion: mockAnimateToRegion }));
     React.useEffect(() => {
       mockMapMounts();
     }, []);
@@ -51,7 +53,8 @@ jest.mock("@/components/mapView/FiFeMap", () => {
         {children}
       </View>
     );
-  };
+  });
+  FiFeMap.displayName = "FiFeMap";
   return FiFeMap;
 });
 
@@ -108,6 +111,7 @@ beforeEach(() => {
   __resetSupabase();
   __setLocalSearchParams({});
   mockMapMounts.mockClear();
+  mockAnimateToRegion.mockClear();
   supabase.functions.invoke.mockResolvedValue({ data: [biznisz], error: null });
   supabase.rpc.mockImplementation(async (name?: string) => ({
     data: name === "requests_feed" ? [makeRequest({ title: "Kertészt keresek", lat: 47.5, long: 19.05 })] : [fifeRow],
@@ -317,5 +321,35 @@ describe("the search screen: leftover pins", () => {
     await fireEvent.press(screen.getByTestId("search-mode-biznisz"));
 
     expect(screen.queryAllByTestId("map-pin")).toHaveLength(0);
+  });
+});
+
+describe("the search screen: a picked pin goes to the top centre", () => {
+  it.each(["biznisz", "fife", "kerelem"] as const)("moves the map so the pin of the %s is in its upper part", async (mode) => {
+    __setLocalSearchParams({ mode, scope: "for_me" });
+    await renderWithProviders(<SearchScreen />, { store: mapStore() });
+    const pin = await screen.findAllByTestId("map-pin");
+    mockAnimateToRegion.mockClear();
+
+    await fireEvent.press(pin[0]);
+
+    // The pins are at 47.5, 19.05: the map's centre is south of that, so the pin rests high.
+    expect(mockAnimateToRegion).toHaveBeenCalledTimes(1);
+    const region = mockAnimateToRegion.mock.calls[0][0];
+    expect(region.longitude).toBeCloseTo(19.05, 5);
+    expect(region.latitude).toBeLessThan(47.5);
+    expect(47.5 - region.latitude).toBeCloseTo(region.latitudeDelta * 0.3, 5);
+  });
+
+  it("does not move the map when the selection ends", async () => {
+    await renderWithProviders(<SearchScreen />, { store: mapStore() });
+    await fireEvent.press((await screen.findAllByTestId("map-pin"))[0]);
+    mockAnimateToRegion.mockClear();
+
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
+    await fireEvent.press(screen.getByTestId("map-background"));
+    jest.restoreAllMocks();
+
+    expect(mockAnimateToRegion).not.toHaveBeenCalled();
   });
 });

@@ -324,6 +324,7 @@ export default function SearchScreen() {
             <BuzinessPin selected={buziness.id === selectedId} />
           </PinMarker>
         )),
+        focusOn: selected ? { latitude: selected.latitude, longitude: selected.longitude } : null,
         card: selected ? <BuzinessItem data={selected.buziness} /> : undefined,
         loading: buzinessLoading,
         searchHere: (area: { latitude: number; longitude: number; radius: number }) => {
@@ -351,6 +352,7 @@ export default function SearchScreen() {
             onPress={pick(profile.id)}
           />
         )),
+        focusOn: selected ? { latitude: selected.lat, longitude: selected.long } : null,
         card: selected ? <UserItem data={selected} /> : undefined,
         loading: fife.loading,
         searchHere: (area: { latitude: number; longitude: number; radius: number }) => {
@@ -380,6 +382,7 @@ export default function SearchScreen() {
           <RequestPin selected={request.id === selectedId} solved={request.status === "solved"} />
         </PinMarker>
       )),
+      focusOn: selected ? { latitude: selected.lat as number, longitude: selected.long as number } : null,
       card: selected ? (
         <RequestCard
           data={selected}
@@ -552,6 +555,7 @@ export default function SearchScreen() {
           <SearchMap
             onBackgroundPress={clearPick}
             card={mapContent.card}
+            focusOn={mapContent.focusOn}
             onSearchHere={mapContent.searchHere}
             searchHereLoading={mapContent.loading}
           >
