@@ -317,12 +317,12 @@ export default function Index() {
               }
             />
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: Spacing.lg }}>
-              <Checkbox
+              <Checkbox.Android
                 onPress={() => toggleAcceptConditions()}
                 status={acceptConditions ? "checked" : "unchecked"}
               />
               <ThemedText variant="labelLarge" style={{ flex: 1, flexWrap: "wrap" }} onPress={() => toggleAcceptConditions()}>
-                {"Elolvastam és elfogadom a sértő tartalommal és bántalmazó felhasználókkal szembeni nulla toleranciát kimondó "}
+                {"Elolvastam és elfogadom a "}
                 <ThemedText
                   variant="labelLarge"
                   type="link"
@@ -342,7 +342,7 @@ export default function Index() {
               </ThemedText>
             </View>
             <HelperText type="info" style={{ paddingHorizontal: 0 }}>
-              A FiFe-n nulla tolerancia van a sértő, bántó vagy törvénybe ütköző
+              A FiFe appon nulla tolerancia van a sértő, bántó vagy törvénybe ütköző
               tartalommal és a bántalmazó felhasználókkal szemben. A jelentéseket
               24 órán belül kivizsgáljuk, a tartalmat eltávolítjuk, a szabályszegő
               felhasználót pedig kizárjuk.

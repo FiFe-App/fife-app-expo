@@ -13,8 +13,8 @@ const SvgComponent = (props: SvgProps) => {
   const dot = pin ? pin.onPin : theme.colors.onSecondaryContainer;
   return (
     <Svg width={20} height={20} viewBox="0 0 20 20" fill="none" {...props} onPress={props.onPress}>
-      <Circle cx={10} cy={10} r={10} fill={fill} />
-      <Circle cx={10} cy={10} r={3} fill={dot} />
+      <Circle cx={10} cy={10} r={10} fill={dot} />
+      <Circle cx={10} cy={10} r={3} fill={fill} />
     </Svg>
   );
 };

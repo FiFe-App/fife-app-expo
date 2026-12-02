@@ -192,7 +192,7 @@ export const SearchMap = ({
           onSearchHere && (
             <Button
               testID="map-search-here"
-              mode="contained-tonal"
+              mode="elevated"
               loading={searchHereLoading}
               onPress={() => {
                 const region = regionRef.current;

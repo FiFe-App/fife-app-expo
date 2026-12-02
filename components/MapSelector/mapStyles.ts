@@ -331,8 +331,8 @@ export const miDarkMapStyle = buildMapStyle({
 export const mapStyleFor = (mode: "en" | "mi", isDark: boolean) =>
   mode === "mi"
     ? isDark
-      ? miDarkMapStyle
-      : miLightMapStyle
+      ? undefined
+      : undefined
     : isDark
       ? darkMapStyle
       : lightMapStyle;
