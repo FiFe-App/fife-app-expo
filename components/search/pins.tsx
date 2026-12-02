@@ -1,5 +1,6 @@
 import NewMarkerIcon from "@/assets/images/newMarkerIcon";
-import { useAppTheme } from "@/assets/theme";
+import { modeTokens, useAppTheme } from "@/assets/theme";
+import { useAppMode } from "@/lib/mode/appMode";
 import { BorderRadius } from "@/constants/borderRadius";
 import { NearestProfile } from "@/redux/store.type";
 import { AVATARS_BUCKET, getAvatarPath, getAvatarThumbnailPath } from "@/lib/functions/avatarPaths";
@@ -11,6 +12,15 @@ import { Marker, type MapMarkerProps } from "../mapView/mapView";
 import { Icon } from "react-native-paper";
 
 const FIFE_PIN = 44;
+
+/** The colour of a pin: the rose of the Mi side, the app's primary pair on the Én side. */
+const usePinColors = () => {
+  const theme = useAppTheme();
+  const mode = useAppMode();
+  if (mode !== "mi") return { bg: theme.colors.primary, fg: theme.colors.onPrimary };
+  const tokens = modeTokens.mi[theme.dark ? "dark" : "light"];
+  return { bg: tokens.pin, fg: tokens.onPin };
+};
 
 /** A biznisz on the map: the app's marker, bigger when picked. */
 export const BuzinessPin = ({ selected }: { selected: boolean }) => (
@@ -56,6 +66,7 @@ export const FifePin = ({
   onSettled?: () => void;
 }) => {
   const theme = useAppTheme();
+  const pinColors = usePinColors();
   const urls = avatarUrls(profile.id, profile.avatar_url);
   // 0: the thumbnail, 1: the original, 2: the smiley (nothing loaded).
   const [stage, setStage] = useState(0);
@@ -72,7 +83,7 @@ export const FifePin = ({
         height: FIFE_PIN,
         borderRadius: BorderRadius.full,
         borderWidth: selected ? 4 : 2,
-        borderColor: selected ? theme.colors.primary : theme.colors.background,
+        borderColor: selected ? pinColors.bg : theme.colors.background,
         overflow: "hidden",
         backgroundColor: theme.colors.surfaceVariant,
         transform: [{ scale: selected ? 1.2 : 1 }],
@@ -133,6 +144,7 @@ export const FifeMarker = ({
 /** A request on the map: a heart in a circle, bigger and ringed when picked. */
 export const RequestPin = ({ selected, solved }: { selected: boolean; solved: boolean }) => {
   const theme = useAppTheme();
+  const pinColors = usePinColors();
   return (
     <View
       style={{
@@ -142,12 +154,12 @@ export const RequestPin = ({ selected, solved }: { selected: boolean; solved: bo
         alignItems: "center",
         justifyContent: "center",
         borderWidth: selected ? 4 : 2,
-        borderColor: selected ? theme.colors.onPrimary : theme.colors.background,
-        backgroundColor: solved ? theme.colors.nature : theme.colors.primary,
+        borderColor: selected ? pinColors.fg : theme.colors.background,
+        backgroundColor: solved ? theme.colors.nature : pinColors.bg,
         transform: [{ scale: selected ? 1.25 : 1 }],
       }}
     >
-      <Icon source="hand-heart" size={20} color={theme.colors.onPrimary} />
+      <Icon source="hand-heart" size={20} color={solved ? theme.colors.onNature : pinColors.fg} />
     </View>
   );
 };

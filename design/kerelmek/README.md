@@ -307,3 +307,9 @@ Korlátok, amiket a tervezésnél figyelembe kell venni:
 - **Térkép- és pin-téma az Én / Mi módhoz:** `mapStyleFor(mode, isDark)` — Mi módban lila (levendula) térkép és pinek, világos és sötét változatban. A pinek a téma `secondaryContainer` színeit követik.
 - **iOS (Apple Maps):** a kamera `altitude`-ot használ (nem `zoom`-ot), a nagyítás régió-alapú (`animateToRegion`), a pozíció-gomb az eszköz helyét kéri (a szimulátornak nincs profil-helye). Apple Maps-en nincs egyéni stílus, ezért a lila téma ott nem jelenik meg; ha kell, `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS` megadásával és natív újraépítéssel iOS-en is Google Maps jön.
 - **Elrendezés-audit (mindkét nézet, mindhárom fül):** a `MapOverlay` fent is korlátos (`top`), a magas kártya zsugorodik és görgethető (`map-card`), így nem takarhatja a nézetváltót / Finomítást; a nézetváltó az előzmény-lista nyitva létekor is egy koppintásra vált (leteszi a billentyűzetet); a verzió-frissítés kártya a keresés térkép nézetében nem jelenik meg.
+
+## Mi téma: nyugodt paletta
+
+- A háttér/felület szürkés levendula (kicsit több színnel, mint a tiszta szürke): `#F8F5FC` / `#E8E1F6` / `#F0EBF9`, sötétben `#1E1A2C` / `#2B2640` / `#362F4D`.
+- Chipek, aktív fül háttere és a Mi kapcsoló vajsárga (`#F5E1A7`, sötétben `#4D4326`), barna szöveggel; a pinek rózsa (`#BF7D99`); a címek és kiemelések sötétebb rózsa (`#8F4F6E`, sötétben `#E0A6BE`), hogy olvashatók maradjanak. A gombok változatlanul fekete / arany.
+- A térkép stílusa (`miLightMapStyle`, `miDarkMapStyle`) ugyanezt a palettát követi. Tokenek: `assets/theme.ts` › `modeTokens.mi`.
