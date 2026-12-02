@@ -253,7 +253,7 @@ export const modeTokens = {
       tertiaryContainer: "#E4DCFF",
       secondaryContainer: "#E4DCFF",
       onSecondaryContainer: "#2A1F5C",
-      outlineVariant: "#CFC4F2",
+      outlineVariant: "hsl(0, 0%, 71%)",
       elevation: {
         level0: "transparent",
         level1: "hsla(252, 100%, 99%, 1.00)",

@@ -44,12 +44,12 @@ export const RequestComposerPrompt = () => {
         onPress={() => dispatch(openRequestComposer())}
         style={{
           flex: 1,
-          minHeight: 44,
+          minHeight: 40,
           flexDirection: "row",
           alignItems: "center",
           gap: Spacing.sm,
           paddingHorizontal: Spacing.md,
-          borderRadius: BorderRadius.full,
+          borderRadius: BorderRadius.lg,
           borderWidth: 1,
           borderColor: theme.colors.outlineVariant,
           backgroundColor: theme.colors.background,

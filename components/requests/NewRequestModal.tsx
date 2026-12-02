@@ -238,7 +238,7 @@ const NewRequestForm = ({
             // that it scrolls.
             scrollEnabled={titleLines > TITLE_MAX_LINES}
             dense
-            outlineStyle={{ borderRadius: BorderRadius.xl, borderWidth: 1 }}
+            outlineStyle={{ borderRadius: BorderRadius.xl, borderWidth: 2 }}
             style={{ height: titleInputHeight, backgroundColor: theme.colors.background }}
           />
           {/* The same text, laid out invisibly at the input's width: its height is how many

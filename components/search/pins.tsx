@@ -14,9 +14,7 @@ const FIFE_PIN = 44;
 
 /** A biznisz on the map: the app's marker, bigger when picked. */
 export const BuzinessPin = ({ selected }: { selected: boolean }) => (
-  <View style={{ transform: [{ scale: selected ? 1.5 : 1 }] }}>
-    <NewMarkerIcon />
-  </View>
+  <NewMarkerIcon size={selected ? 30 : 20}/>
 );
 
 const SLIMEY = require("@/assets/images/Slimey.png");
