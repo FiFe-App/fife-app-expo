@@ -291,40 +291,40 @@ const buildMapStyle = (p: MapPalette) => [
   { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: p.waterText }] },
 ];
 
-/** Lavender map: the Mi tokens (background #faf8ff, surfaceVariant #EFEAFF, accent #4B2FB8). */
+/** Calm Mi map: greyish-lavender ground, rose labels, soft blue water (the Mi tokens). */
 export const miLightMapStyle = buildMapStyle({
-  base: "#EFEAFF",
-  background: "#faf8ff",
-  text: "#2A1F5C",
-  textMuted: "#6E62A6",
-  accent: "#4B2FB8",
-  poi: "#E4DCFF",
-  park: "#D8E6DC",
+  base: "#F0EBF9",
+  background: "#F8F5FC",
+  text: "#2A2438",
+  textMuted: "#6A5F80",
+  accent: "#8F4F6E",
+  poi: "#E8E1F6",
+  park: "#DCE6D8",
   road: "#FFFFFF",
-  arterial: "#F6F2FF",
-  highway: "#CFC4F2",
-  highwayStroke: "#E4DCFF",
-  transit: "#CFC4F2",
-  water: "#B9C8F5",
-  waterText: "#3A4A9E",
+  arterial: "#F7F3FC",
+  highway: "#D6CBEA",
+  highwayStroke: "#E8E1F6",
+  transit: "#D6CBEA",
+  water: "#C7CFE6",
+  waterText: "#4A5680",
 });
 
-/** Deep purple map: the dark Mi tokens (background #1C1830, surface #2A2447, accent #CFC4FF). */
+/** The dark one: deep violet-grey ground, light rose labels. */
 export const miDarkMapStyle = buildMapStyle({
-  base: "#1C1830",
-  background: "#1C1830",
-  text: "#CFC4FF",
-  textMuted: "#9C90D0",
-  accent: "#CFC4FF",
-  poi: "#2A2447",
-  park: "#203540",
-  road: "#352E57",
-  arterial: "#3F3766",
-  highway: "#4A4270",
-  highwayStroke: "#1C1830",
-  transit: "#4A4270",
-  water: "#120F24",
-  waterText: "#8F9EE8",
+  base: "#1E1A2C",
+  background: "#1E1A2C",
+  text: "#E8E0F4",
+  textMuted: "#A89FC4",
+  accent: "#E0A6BE",
+  poi: "#2B2640",
+  park: "#223632",
+  road: "#362F4D",
+  arterial: "#40385A",
+  highway: "#4A4268",
+  highwayStroke: "#1E1A2C",
+  transit: "#4A4268",
+  water: "#12121F",
+  waterText: "#A9B4E0",
 });
 
 /** The map style that goes with a side of the app and the light / dark theme. */
