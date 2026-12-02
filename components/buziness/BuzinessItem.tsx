@@ -101,7 +101,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
           <View style={{ flexDirection: "row" }}>
             <View style={{ flex: 1 }}>
               <Text variant="titleLarge" style={{ fontSize: 18, lineHeight: 24 }}>{title}</Text>
-              <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs, marginTop: Spacing.xs, maxHeight: 52, overflow:"hidden" }}>
+              <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs, marginTop: Spacing.xs, maxHeight: 24, overflow:"hidden" }}>
                 {!!isNew && <CategoryChip key="category-new" style={{ backgroundColor: theme.colors.tertiary }} textStyle={{ color: theme.colors.onTertiary }}>új</CategoryChip>}
                 {!!data.ingyen && <CategoryChip key="category-ingyen" style={{ backgroundColor: theme.colors.nature }} textStyle={{ color: theme.colors.onNature }}>ingyenes</CategoryChip>}
                 {categories?.map((e, i) => {
@@ -127,7 +127,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
               </MetaStat>
             ))}
           </View>
-          <Text variant="bodyMedium" numberOfLines={4} ellipsizeMode="tail" style={{ flex: 1 }}>
+          <Text variant="bodyMedium" numberOfLines={3} ellipsizeMode="tail" style={{ flex: 1 }}>
             {description}
           </Text>
 
