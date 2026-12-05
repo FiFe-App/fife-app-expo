@@ -1,4 +1,5 @@
 import { Link } from "expo-router";
+import Stitch from "@/components/Stitch";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Surface, Text } from "react-native-paper";
 import CategoryChip from "../CategoryChip";
@@ -62,6 +63,7 @@ const UserItem = ({ data, showOptions }: UserItemProps) => {
             </View>
           </View>
         </View>
+        <Stitch />
         </Surface>
       </Pressable>
     </Link>
