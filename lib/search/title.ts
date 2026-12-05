@@ -1,5 +1,6 @@
 import type { RequestScope } from "@/lib/requests/types";
 import type { SearchMode } from "@/redux/store.type";
+import { getCategory } from "@/constants/categories";
 
 const CATEGORY: Record<SearchMode, string> = {
   biznisz: "bizniszek",
@@ -26,6 +27,8 @@ interface TitleInput {
   q?: string;
   scope?: RequestScope;
   ingyen?: boolean;
+  /** The biznisz category chip that is selected. */
+  category?: string | null;
   /** A place was picked in the filter. */
   hasCircle?: boolean;
 }
@@ -43,9 +46,11 @@ export interface SearchTitle {
  * ("Találatok a kérések között: kert"). Whatever the filter narrowed comes apart from it, as a
  * line of its own.
  */
-export function searchTitle({ mode, q, scope = "for_me", ingyen, hasCircle }: TitleInput): SearchTitle {
+export function searchTitle({ mode, q, scope = "for_me", ingyen, category, hasCircle }: TitleInput): SearchTitle {
   const query = q?.trim();
   const filters: string[] = [];
+  const categoryName = mode === "biznisz" ? getCategory(category)?.name : undefined;
+  if (categoryName) filters.push(categoryName.toLowerCase());
   if (mode === "biznisz" && ingyen) filters.push("ingyenes");
   if (mode === "kerelem" && query) {
     const slice = REQUEST_SCOPE_FILTER[scope];

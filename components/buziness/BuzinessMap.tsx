@@ -11,7 +11,7 @@ import {
 } from "../mapView/mapView";
 import FiFeMap from "../mapView/FiFeMap";
 import MyLocationIcon from "@/assets/images/myLocationIcon";
-import NewMarkerIcon from "@/assets/images/newMarkerIcon";
+import BuzinessMarkerIcon from "./BuzinessMarkerIcon";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import locationToCoords from "@/lib/functions/locationToCoords";
 import { storeBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
@@ -138,7 +138,11 @@ export const BuzinessMap: React.FC<BuzinessBuzinessMapProps> = ({ load, viewSwit
               anchor={{ x: 0.5, y: 0.5 }}
               zIndex={selectedBuzinessId === buziness.id ? 1 : -10}
             >
-              <NewMarkerIcon onPress={() => setSelectedBuzinessId(buziness.id)} />
+              <BuzinessMarkerIcon
+                buziness={buziness}
+                selected={selectedBuzinessId === buziness.id}
+                onPress={() => setSelectedBuzinessId(buziness.id)}
+              />
             </Marker>
           );
         })}

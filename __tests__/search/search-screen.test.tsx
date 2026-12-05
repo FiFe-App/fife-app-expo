@@ -101,6 +101,40 @@ beforeEach(() => {
   supabase.functions.invoke.mockResolvedValue({ data: [], error: null });
 });
 
+describe("the search screen: bizniszek by category", () => {
+  it("offers the category tiles on the default search, and searches the one tapped", async () => {
+    await renderWithProviders(<SearchScreen />, { store: createTestStore() });
+
+    await fireEvent.press(await screen.findByTestId("category-kert"));
+
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenLastCalledWith(
+        "business-search",
+        expect.objectContaining({ body: expect.objectContaining({ category: "kert" }) }),
+      ),
+    );
+    expect(screen.getByTestId("category-filter-kert").props.accessibilityState?.selected).toBe(true);
+    // A category is picked: the tiles step aside for the list.
+    expect(screen.queryByTestId("search-category-grid")).toBeNull();
+  });
+
+  it("lifts the category filter from the chip row", async () => {
+    const store = createTestStore();
+    store.dispatch(storeBuzinessSearchParams({ category: "kert" }));
+    await renderWithProviders(<SearchScreen />, { store });
+
+    await fireEvent.press(screen.getByTestId("category-filter-kert"));
+
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenLastCalledWith(
+        "business-search",
+        expect.objectContaining({ body: expect.objectContaining({ category: null }) }),
+      ),
+    );
+    expect(store.getState().buziness.searchParams?.category).toBeNull();
+  });
+});
+
 describe("the search screen: every chip starts a search", () => {
   it("opens on the new bizniszek, searched with no query", async () => {
     supabase.functions.invoke.mockResolvedValue({ data: biznisz(2), error: null });

@@ -54,6 +54,7 @@ describe("isDraftWorthKeeping", () => {
     expect(isDraftWorthKeeping(TYPED)).toBe(true);
     expect(isDraftWorthKeeping({ ...EMPTY, ingyen: true })).toBe(true);
     expect(isDraftWorthKeeping({ ...EMPTY, defaultContact: 5 })).toBe(true);
+    expect(isDraftWorthKeeping({ ...EMPTY, category: "kert" })).toBe(true);
   });
 });
 
@@ -67,6 +68,12 @@ describe("draftMatches", () => {
     expect(draftMatches(TYPED, { ...TYPED, description: "Más." })).toBe(false);
     expect(draftMatches(TYPED, { ...TYPED, categories: ["bicikli", "javítás"] })).toBe(false);
     expect(draftMatches(TYPED, { ...TYPED, isPublic: true })).toBe(false);
+    expect(draftMatches(TYPED, { ...TYPED, category: "javitas" })).toBe(false);
+    expect(draftMatches({ ...TYPED, category: "javitas" }, { ...TYPED, category: "javitas", icon: "bike" })).toBe(false);
+  });
+
+  it("treats a missing category or icon as none", () => {
+    expect(draftMatches(TYPED, { ...TYPED, category: null, icon: null })).toBe(true);
   });
 
   it("treats a map pin moved by less than a metre as the same place", () => {
@@ -110,6 +117,17 @@ describe("sanitizeDraft", () => {
       sanitizeDraft({ title: "Süti", circle: { location: { latitude: "47", longitude: 19 } } })
         ?.circle,
     ).toBeNull();
+  });
+
+  it("keeps a known category and a well-formed icon, and drops anything else", () => {
+    expect(sanitizeDraft({ title: "Süti", category: "etel", icon: "cake-variant" })).toMatchObject({
+      category: "etel",
+      icon: "cake-variant",
+    });
+    expect(sanitizeDraft({ title: "Süti", category: "nincs", icon: 3 })).toMatchObject({
+      category: null,
+      icon: null,
+    });
   });
 
   it("keeps a circle that can", () => {

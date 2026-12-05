@@ -13,7 +13,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { Button, Surface, Text } from "react-native-paper";
+import { Button, Icon, Surface, Text } from "react-native-paper";
 import { trackPromise } from "react-promise-tracker";
 import { useDispatch, useSelector } from "react-redux";
 import CategoryChip from "../CategoryChip";
@@ -21,6 +21,7 @@ import MetaStat from "../MetaStat";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
+import { buzinessIcon, getCategory } from "@/constants/categories";
 
 interface BuzinessItemProps {
   data: BuzinessItemInterface;
@@ -69,6 +70,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
   const splitted = titleAndCats?.split(" $ ");
   const title = splitted?.[0] || "";
   const categories = splitted.splice(1);
+  const category = getCategory(data.category);
 
   const showDelete = (e: GestureResponderEvent) => {
     e.stopPropagation();
@@ -98,10 +100,35 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
 
   const card = (
     <Surface style={styles.container} elevation={2} mode="flat">
-          <View style={{ flexDirection: "row" }}>
+          <View style={{ flexDirection: "row", gap: Spacing.sm }}>
+            {(!!data.icon || !!category) && (
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: theme.colors.secondaryContainer,
+                }}
+              >
+                <Icon testID="buziness-item-icon" source={buzinessIcon(data)} size={22} color={theme.colors.onSecondaryContainer} />
+              </View>
+            )}
             <View style={{ flex: 1 }}>
               <Text variant="titleLarge" style={{ fontSize: 18, lineHeight: 24 }}>{title}</Text>
               <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs, marginTop: Spacing.xs, maxHeight: 52, overflow:"hidden" }}>
+                {!!category && (
+                  <CategoryChip
+                    key="category-main"
+                    icon={category.defaultIcon}
+                    iconColor={theme.colors.onSecondaryContainer}
+                    style={{ backgroundColor: theme.colors.secondaryContainer }}
+                    textStyle={{ color: theme.colors.onSecondaryContainer }}
+                  >
+                    {category.name}
+                  </CategoryChip>
+                )}
                 {!!isNew && <CategoryChip key="category-new" style={{ backgroundColor: theme.colors.tertiary }} textStyle={{ color: theme.colors.onTertiary }}>új</CategoryChip>}
                 {!!data.ingyen && <CategoryChip key="category-ingyen" style={{ backgroundColor: theme.colors.nature }} textStyle={{ color: theme.colors.onNature }}>ingyenes</CategoryChip>}
                 {categories?.map((e, i) => {

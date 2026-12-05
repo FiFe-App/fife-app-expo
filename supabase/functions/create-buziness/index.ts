@@ -6,6 +6,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import OpenAI from "npm:openai";
 import { embedding_instructions } from "../_shared/embedding.ts";
+import { cleanCategory, cleanIcon } from "../_shared/categories.ts";
 // Prefer standard env names; fallback to local defaults
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || Deno.env.get("URL") || "http://127.0.0.1:54321";
 const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SERVICE_ROLE_KEY") || "";
@@ -208,6 +209,9 @@ Deno.serve(async (req)=>{
     title: buziness.title,
     description: buziness.description,
     ingyen: buziness.ingyen,
+    // Unknown values are stored as null rather than failing the save on the CHECK.
+    category: buziness.category === undefined ? undefined : cleanCategory(buziness.category),
+    icon: buziness.icon === undefined ? undefined : cleanIcon(buziness.icon),
     // The author's own choice: a public biznisz can be opened with a link by
     // anyone, with no account (see the buziness SELECT policy). Coerced so a
     // truthy string from an older client cannot turn sharing on by accident.

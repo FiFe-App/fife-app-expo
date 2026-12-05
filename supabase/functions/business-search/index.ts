@@ -1,6 +1,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import OpenAI from "npm:openai";
 import { embedding_instructions } from "../_shared/embedding.ts";
+import { cleanCategory } from "../_shared/categories.ts";
 
 // Prefer standard env names (set by Supabase CLI in container); fallback to kong host
 const supabaseUrl =
@@ -111,6 +112,8 @@ Deno.serve(async (req) => {
   const query: string = typeof body.query === "string" ? body.query.slice(0, MAX_QUERY_LENGTH) : "";
   const skip = clampInt(body.skip, 0, 0, Number.MAX_SAFE_INTEGER);
   const take = body.take === -1 ? MAX_TAKE : clampInt(body.take, 20, 1, MAX_TAKE);
+  // An unknown slug would only ever match nothing; null means no category filter.
+  const category = cleanCategory(body.category);
 
   // The tags are user text and go straight into a pgroonga query, so they are trimmed,
   // de-duplicated and capped here before the database ever sees them. MAX_INTERESTS is
@@ -247,6 +250,7 @@ Deno.serve(async (req) => {
       distance_sort: distance_sort ?? 0.0,
       recommendation_sort: recommendation_sort ?? 0.3,
       filter_bad_boy: isBadBoy,
+      filter_category: category,
     });
   } else {
     console.log("no query, interest feed");
@@ -269,6 +273,7 @@ Deno.serve(async (req) => {
       p_long: typeof long === "number" ? long : null,
       p_max_distance: typeof maxdistance === "number" && maxdistance > 0 ? maxdistance : null,
       p_ingyen: ingyen || false,
+      p_category: category,
       p_bad_boy: isBadBoy,
       p_skip: skip,
       p_take: take,
@@ -303,6 +308,7 @@ Deno.serve(async (req) => {
       lat,
       long,
       filter_ingyen: ingyen || false,
+      filter_category: category,
       interests: cleanInterests,
       skip,
       take,

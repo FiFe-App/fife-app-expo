@@ -64,7 +64,7 @@ export function useBuzinessSearch() {
   const hasMore = useSelector((state: RootState) => state.buziness.hasMore ?? true);
   const dispatch = useDispatch();
 
-  const search = useCallback(async (query?: string, overrides?: { ingyen?: boolean; searchCircle?: CircleType }) => {
+  const search = useCallback(async (query?: string, overrides?: { ingyen?: boolean; searchCircle?: CircleType; category?: string | null }) => {
     console.log("searching for", query);
     const params = searchParamsRef.current;
 
@@ -102,6 +102,8 @@ export function useBuzinessSearch() {
           take: searchViewRef.current === "map" ? -1 : PAGE_SIZE,
           skip: 0,
           ingyen: overrides?.ingyen ?? params?.ingyen ?? false,
+          // null in the overrides clears the category, so `??` would not do here.
+          category: overrides?.category !== undefined ? overrides.category : params?.category ?? null,
           ...searchLocation,
         },
       });
@@ -118,6 +120,7 @@ export function useBuzinessSearch() {
         hasQuery: !!effectiveQuery.trim(),
         type: searchViewRef.current,
         free: overrides?.ingyen ?? params?.ingyen ?? false,
+        category: (overrides?.category !== undefined ? overrides.category : params?.category) ?? "none",
         customArea: !!effectiveSearchCircle,
         results: countBucket(data?.length || 0),
       });
@@ -167,6 +170,7 @@ export function useBuzinessSearch() {
           take: PAGE_SIZE,
           skip: nextSkip,
           ingyen: params?.ingyen || false,
+          category: params?.category ?? null,
           ...searchLocation,
         },
       });

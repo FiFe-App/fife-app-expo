@@ -103,11 +103,13 @@ export type Database = {
       buziness: {
         Row: {
           author: string
+          category: string | null
           created_at: string
           defaultContact: number | null
           description: string
           embedding: string | null
           embedding_text: string | null
+          icon: string | null
           id: number
           images: string[] | null
           ingyen: boolean
@@ -118,11 +120,13 @@ export type Database = {
         }
         Insert: {
           author: string
+          category?: string | null
           created_at?: string
           defaultContact?: number | null
           description: string
           embedding?: string | null
           embedding_text?: string | null
+          icon?: string | null
           id?: number
           images?: string[] | null
           ingyen?: boolean
@@ -133,11 +137,13 @@ export type Database = {
         }
         Update: {
           author?: string
+          category?: string | null
           created_at?: string
           defaultContact?: number | null
           description?: string
           embedding?: string | null
           embedding_text?: string | null
+          icon?: string | null
           id?: number
           images?: string[] | null
           ingyen?: boolean
@@ -1261,6 +1267,7 @@ export type Database = {
         Args: {
           distance_sort?: number
           filter_bad_boy?: boolean
+          filter_category?: string
           filter_ingyen?: boolean
           fts_weight?: number
           lat: number
@@ -1277,10 +1284,12 @@ export type Database = {
         }
         Returns: {
           author: string
+          category: string
           created_at: string
           defaultcontact: number
           description: string
           distance: number
+          icon: string
           id: number
           images: string[]
           ingyen: boolean
@@ -1296,6 +1305,7 @@ export type Database = {
       interest_buziness_feed: {
         Args: {
           p_bad_boy?: boolean
+          p_category?: string
           p_ingyen?: boolean
           p_interests: string[]
           p_lat?: number
@@ -1308,10 +1318,12 @@ export type Database = {
         }
         Returns: {
           author: string
+          category: string
           created_at: string
           defaultcontact: number
           description: string
           distance: number
+          icon: string
           id: number
           images: string[]
           ingyen: boolean
