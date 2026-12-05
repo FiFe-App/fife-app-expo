@@ -1,4 +1,5 @@
 import { Spacing } from "@/constants/spacing";
+import Stitch from "@/components/Stitch";
 import { useRef, useState } from "react";
 import { Image, View } from "react-native";
 import { Button, Card, IconButton, TextInput, TouchableRipple } from "react-native-paper";
@@ -89,6 +90,7 @@ function EmotionCheckCardInner({ onNoteFocus }: EmotionCheckCardProps) {
           </Button>
         </Card.Content>
       ) : null}
+      <Stitch />
     </Card>
   );
 }

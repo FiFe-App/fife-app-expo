@@ -1,4 +1,5 @@
 import { useAppTheme } from "@/assets/theme";
+import Stitch from "@/components/Stitch";
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
 import { requestAge, requestPlaceText } from "@/lib/requests/format";
@@ -163,6 +164,7 @@ const RequestCard = memo(
             {data.comment_count > 0 ? `${data.comment_count} hozzászólás` : "Hozzászólok"}
           </MetaStat>
         </View>
+        <Stitch />
       </Surface>
     );
 
