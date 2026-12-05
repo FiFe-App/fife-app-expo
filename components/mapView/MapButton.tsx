@@ -17,7 +17,19 @@ export const MapButton = ({ style, size = 22, ...props }: MapButtonProps) => {
       size={size}
       containerColor={theme.colors.secondaryContainer}
       iconColor={theme.colors.onSecondaryContainer}
-      style={[{ margin: 0, borderWidth: 1, borderColor: theme.colors.outlineVariant }, style]}
+      // No outline: a filled button is set off by its fill and a soft shadow. An outline in
+      // another hue (the lilac lines around the butter of the Mi side) only muddies it.
+      style={[
+        {
+          margin: 0,
+          elevation: 2,
+          shadowColor: "#000",
+          shadowOpacity: 0.15,
+          shadowRadius: 3,
+          shadowOffset: { width: 0, height: 1 },
+        },
+        style,
+      ]}
       {...props}
     />
   );

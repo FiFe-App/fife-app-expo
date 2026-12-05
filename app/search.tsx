@@ -424,13 +424,17 @@ export default function SearchScreen() {
               mode={"outlined"}
               onPress={() => openMode(m.key)}
               accessibilityState={{ selected }}
-              //selectedColor={selected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant}
+              selectedColor={selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant}
+              // The active chip is filled with the side's container colour and its border is the
+              // same colour (no outline in another hue); the others are a dashed neutral line.
               style={{
-                backgroundColor: selected ? theme.colors.elevation.level4 : theme.colors.elevation.level2,
+                backgroundColor: selected ? theme.colors.secondaryContainer : theme.colors.elevation.level2,
+                borderColor: selected ? theme.colors.secondaryContainer : theme.colors.outlineVariant,
                 borderStyle: selected ? "solid" : "dashed",
                 borderRadius: BorderRadius.full
               }}
               textStyle={{
+                color: selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant,
                 fontFamily: selected ? "RedHatText-Bold" : "RedHatText",
               }}
             >

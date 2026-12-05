@@ -35,9 +35,10 @@ const raisedStops = {
     light: ["#FFFFFF", "#FDEBC8", "#F6DDAE"],
     dark: ["#5C5544", "#4D4738", "#403B2E"],
   },
+  // The butter of the Mi side (modeTokens.mi.switchActive), as the cream is the Én side's.
   mi: {
-    light: ["#FFFFFF", "#E4DCFF", "#D3C6F8"],
-    dark: ["#473D7A", "#3A3166", "#2F2754"],
+    light: ["#FFFBEF", "#F5E1A7", "#EBD28E"],
+    dark: ["#5C5030", "#4D4326", "#40381F"],
   },
 } as const;
 
@@ -77,12 +78,14 @@ function RaisedFill({ id, stops }: { id: string; stops: readonly string[] }) {
 export default function ModeSwitch({ mode, onSwitch }: ModeSwitchProps) {
   const theme = useAppTheme();
   const tone = theme.dark ? "dark" : "light";
-  const trackBg = theme.dark ? "#1E1B16" : "#F5EEE2";
+  // The track wears the neutral of the side that is open: warm on Én, lavender-grey on Mi.
+  const trackBg =
+    mode === "mi" ? (theme.dark ? "#17142A" : "#ECE6F4") : theme.dark ? "#1E1B16" : "#F5EEE2";
   const activeText = theme.dark ? "#FFFFFF" : "#1F1B16";
   // Each label wears the colour of its own side while it is not the active one.
   const inactiveText = (side: AppMode) =>
     side === "mi"
-      ? theme.dark ? "#CFC4FF" : "#7D6FB8"
+      ? theme.dark ? "#E0A6BE" : "#8F4F6E"
       : theme.dark ? "#FDEDC8" : "#7A5A2E";
 
   // 0 = Én, 1 = Mi. Follows `mode`, so it starts the moment the user taps

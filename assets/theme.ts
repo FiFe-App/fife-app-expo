@@ -258,7 +258,18 @@ export const modeTokens = {
       onTertiaryContainer: "#4A2234",
       secondaryContainer: "#F5E1A7",
       onSecondaryContainer: "#4A3B10",
-      outlineVariant: "#D9D0EA",
+      // Neutrals tinted towards the lavender ground (a little chroma, never a colour of their
+      // own), in place of the Én side's warm, brownish greys: text, icons, lines, snackbars.
+      onSurface: "#1F1B26",
+      onSurfaceVariant: "#4E4759",
+      outline: "#7B7389",
+      outlineVariant: "#D8D2E2",
+      inverseSurface: "#332F3B",
+      inverseOnSurface: "#F4F0F8",
+      surfaceDisabled: "rgba(31, 27, 38, 0.12)",
+      onSurfaceDisabled: "rgba(31, 27, 38, 0.38)",
+      primaryContainer: "#000000",
+      onPrimaryContainer: "#ffffff",
       elevation: {
         level0: "transparent",
         level1: "hsla(262, 45%, 99%, 1.00)",
@@ -280,7 +291,17 @@ export const modeTokens = {
       onTertiaryContainer: "#FBE3EC",
       secondaryContainer: "#4D4326",
       onSecondaryContainer: "#F5E1A7",
-      outlineVariant: "#494161",
+      onSurface: "#E9E4F0",
+      onSurfaceVariant: "#CAC3D6",
+      outline: "#958DA3",
+      outlineVariant: "#4A4459",
+      inverseSurface: "#E9E4F0",
+      inverseOnSurface: "#332F3B",
+      surfaceDisabled: "rgba(233, 228, 240, 0.12)",
+      onSurfaceDisabled: "rgba(233, 228, 240, 0.38)",
+      // The gold buttons' container: the dark butter, not the Én side's olive.
+      primaryContainer: "#4D4326",
+      onPrimaryContainer: "#F5E1A7",
       elevation: {
         level0: "rgba(0, 0, 0, 0.00)",
         level1: "rgba(43, 38, 64, 1.00)",
@@ -297,6 +318,8 @@ const buildMiTheme = (base: MyTheme, isDark: boolean): MyTheme => {
   const {
     accent, background, surface, surfaceVariant, tertiaryContainer, onTertiaryContainer,
     secondaryContainer, onSecondaryContainer, outlineVariant, elevation,
+    onSurface, onSurfaceVariant, outline, inverseSurface, inverseOnSurface,
+    surfaceDisabled, onSurfaceDisabled, primaryContainer, onPrimaryContainer,
   } = modeTokens.mi[isDark ? "dark" : "light"];
   return {
     ...base,
@@ -313,6 +336,16 @@ const buildMiTheme = (base: MyTheme, isDark: boolean): MyTheme => {
       surface,
       surfaceVariant,
       outlineVariant,
+      outline,
+      onBackground: onSurface,
+      onSurface,
+      onSurfaceVariant,
+      inverseSurface,
+      inverseOnSurface,
+      surfaceDisabled,
+      onSurfaceDisabled,
+      primaryContainer,
+      onPrimaryContainer,
       elevation: { ...elevation },
     },
   };
