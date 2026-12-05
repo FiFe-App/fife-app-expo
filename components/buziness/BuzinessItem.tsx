@@ -1,4 +1,5 @@
 import toDistanceText from "@/lib/functions/distanceText";
+import Stitch from "@/components/Stitch";
 import getMediaKind from "@/lib/functions/getMediaKind";
 import wrapper from "@/lib/functions/wrapper";
 import { supabase } from "@/lib/supabase/supabase";
@@ -150,6 +151,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
               </Button>
             </View>
           )}
+          <Stitch />
         </Surface>
   );
 

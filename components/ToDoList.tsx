@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Stitch from "@/components/Stitch";
 import { View } from "react-native";
 import { Icon, Portal, Surface, Text, TextInput, TouchableRipple } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
@@ -161,6 +162,7 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
             </View>
           );
         })}
+        <Stitch />
       </Surface>
       <Portal>
         <TaskModal

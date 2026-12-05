@@ -1,4 +1,5 @@
 import { ThemedView } from "@/components/ThemedView";
+import Stitch from "@/components/Stitch";
 import Mantra from "@/components/Mantra";
 import EmotionCheckCard from "@/components/EmotionCheckCard";
 import NotificationPrompts from "@/components/notifications/NotificationPrompts";
@@ -85,6 +86,7 @@ export default function MeScreen() {
                   {savedCount} db
                 </ThemedText>
                 <Icon source="chevron-right" size={20} color={theme.colors.outline} />
+                <Stitch />
               </Surface>
             </TouchableRipple>
           </Link>
