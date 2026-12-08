@@ -206,6 +206,8 @@ export interface BuzinessSearchItemInterface {
   buzinessRecommendations: { author: string }[];
   /** Only on the interest feed: whether the listing matches the user's interests. */
   is_match?: boolean;
+  category?: string | null;
+  icon?: string | null;
 }
 export interface BuzinessItemInterface {
   id: number;
@@ -222,6 +224,10 @@ export interface BuzinessItemInterface {
   recommendations: number | { count: number }[];
   created_at?: string;
   ingyen?: boolean;
+  /** One of constants/categories.ts, or null when the author has not picked one. */
+  category?: string | null;
+  /** The author's own icon; when null the category's default is drawn (buzinessIcon). */
+  icon?: string | null;
   /** The author let anyone open this biznisz with a link, without an account. */
   public?: boolean;
 }
@@ -246,6 +252,8 @@ export interface SearchParams {
   searchType?: string;
   skip?: number;
   ingyen?: boolean;
+  /** Only bizniszek of this category; null or missing lists every category. */
+  category?: string | null;
 }
 export interface BuzinessState {
   buzinesses: BuzinessSearchItemInterface[];

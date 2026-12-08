@@ -7,6 +7,7 @@ import {
   setBuzinessDraft,
 } from "@/redux/reducers/appReducer";
 import { RootState } from "@/redux/store";
+import { cleanCategory, cleanIcon } from "@/constants/categories";
 
 /**
  * Keeps what is typed into the biznisz editor.
@@ -35,6 +36,8 @@ export const isDraftWorthKeeping = (values: BuzinessDraftValues): boolean =>
   !!values.title.trim() ||
   !!values.description.trim() ||
   values.categories.length > 0 ||
+  !!values.category ||
+  !!values.icon ||
   values.ingyen ||
   values.isPublic ||
   !!values.circle ||
@@ -52,6 +55,8 @@ export const draftMatches = (
   a.title.trim() === b.title.trim() &&
   a.description.trim() === b.description.trim() &&
   a.categories.join("\u0000") === b.categories.join("\u0000") &&
+  (a.category ?? null) === (b.category ?? null) &&
+  (a.icon ?? null) === (b.icon ?? null) &&
   a.ingyen === b.ingyen &&
   a.isPublic === b.isPublic &&
   (a.defaultContact ?? null) === (b.defaultContact ?? null) &&
@@ -110,6 +115,8 @@ export const sanitizeDraft = (value: unknown): BuzinessDraft | undefined => {
     categories: Array.isArray(draft.categories)
       ? draft.categories.filter((c): c is string => typeof c === "string")
       : [],
+    category: cleanCategory(draft.category),
+    icon: cleanIcon(draft.icon),
     ingyen: flag(draft.ingyen),
     isPublic: flag(draft.isPublic),
     circle: validCircle,

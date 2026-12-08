@@ -62,6 +62,9 @@ import { useAppTheme } from "@/assets/theme";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import SectionLabel from "./SectionLabel";
+import CategoryGrid from "./CategoryGrid";
+import IconPickerModal from "./IconPickerModal";
+import { buzinessIcon, getCategory } from "@/constants/categories";
 import { ThemedText } from "../ThemedText";
 
 interface NewBuzinessInterface {
@@ -92,6 +95,11 @@ export default function BuzinessEditScreen({
   );
   const [defaultContact, setDefaultContact] = useState<number | undefined>();
 
+  // The category, and the icon as a setting of its own: picking a category
+  // brings its default icon, which the author can then swap for another.
+  const [category, setCategory] = useState<string | null>(null);
+  const [icon, setIcon] = useState<string | null>(null);
+  const [iconPickerVisible, setIconPickerVisible] = useState(false);
   const [ingyen, setIngyen] = useState(false);
   // Off by default: a listing only leaves the members-only app once its author
   // says so. See the buziness "public" column.
@@ -126,6 +134,8 @@ export default function BuzinessEditScreen({
     title: newBuziness.title,
     description: newBuziness.description,
     categories,
+    category,
+    icon,
     ingyen,
     isPublic,
     circle: circle ?? null,
@@ -135,11 +145,26 @@ export default function BuzinessEditScreen({
   const applyValues = useCallback((values: BuzinessDraftValues) => {
     setNewBuziness({ title: values.title, description: values.description });
     setCategories(values.categories);
+    setCategory(values.category ?? null);
+    setIcon(values.icon ?? null);
     setIngyen(values.ingyen);
     setIsPublic(values.isPublic);
     setCircle(values.circle ?? undefined);
     setDefaultContact(values.defaultContact ?? undefined);
   }, []);
+
+  /**
+   * A new category brings its default icon — unless the author already picked an
+   * icon of their own, which a change of category should not throw away.
+   */
+  const pickCategory = useCallback(
+    (next: string) => {
+      const ownIcon = !!icon && icon !== getCategory(category)?.defaultIcon;
+      setCategory(next);
+      if (!ownIcon) setIcon(getCategory(next)?.defaultIcon ?? null);
+    },
+    [icon, category],
+  );
 
   const [mapModalVisible, setMapModalVisible] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
@@ -151,6 +176,7 @@ export default function BuzinessEditScreen({
   const canSubmit = !!(
     newBuziness.title &&
     categories.length > 0 &&
+    !!category &&
     newBuziness.description &&
     hasContact
   );
@@ -193,6 +219,8 @@ export default function BuzinessEditScreen({
           id: editId,
           ...newBuziness,
           title,
+          category,
+          icon,
           ingyen,
           public: isPublic,
           author: uid,
@@ -240,6 +268,8 @@ export default function BuzinessEditScreen({
         }
         trackEvent(editId ? "buziness_updated" : "buziness_created", {
           free: ingyen,
+          category: category ?? "none",
+          customIcon: !!icon && icon !== getCategory(category)?.defaultIcon,
           public: isPublic,
           hasLocation: !!circle?.location,
           media: countBucket(media.length),
@@ -253,6 +283,8 @@ export default function BuzinessEditScreen({
     dispatch,
     editId,
     media.length,
+    category,
+    icon,
     ingyen,
     isPublic,
     newBuziness,
@@ -315,6 +347,8 @@ export default function BuzinessEditScreen({
         title: editingBuziness.title.split(" $ ")[0],
         description: editingBuziness.description,
         categories: editingBuziness.title.split(" $ ").slice(1).filter(Boolean),
+        category: editingBuziness.category ?? null,
+        icon: editingBuziness.icon ?? null,
         ingyen: !!editingBuziness.ingyen,
         isPublic: !!editingBuziness.public,
         defaultContact: editingBuziness.defaultContact ?? null,
@@ -368,6 +402,8 @@ export default function BuzinessEditScreen({
               title: "",
               description: "",
               categories: [],
+              category: null,
+              icon: null,
               ingyen: false,
               isPublic: false,
               circle: null,
@@ -409,6 +445,8 @@ export default function BuzinessEditScreen({
     newBuziness.title,
     newBuziness.description,
     categories,
+    category,
+    icon,
     ingyen,
     isPublic,
     circle,
@@ -506,6 +544,69 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
                   setNewBuziness({ ...newBuziness, description: t })
                 }
               />
+            </Surface>
+          </View>
+
+          <View style={{ gap: Spacing.sm }}>
+            <SectionLabel label="Kategória" required />
+            <Surface elevation={1} style={surfaceStyle}>
+              <CategoryGrid value={category} onChange={pickCategory} />
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: Spacing.md,
+                }}
+              >
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: theme.colors.secondaryContainer,
+                  }}
+                >
+                  <Icon
+                    testID="buziness-icon-preview"
+                    source={buzinessIcon({ icon, category })}
+                    size={28}
+                    color={theme.colors.onSecondaryContainer}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <ThemedText variant="bodyMedium">Ikon</ThemedText>
+                  <Text
+                    variant="bodyMedium"
+                    style={{ color: theme.colors.onSurfaceVariant }}
+                  >
+                    {category
+                      ? "Ez látszik a térképen és a listában."
+                      : "Válassz kategóriát, az ad egy alapértelmezett ikont."}
+                  </Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", gap: Spacing.sm, flexWrap: "wrap" }}>
+                <Button
+                  testID="buziness-icon-change"
+                  mode="contained-tonal"
+                  icon="shape-outline"
+                  disabled={!category}
+                  onPress={() => setIconPickerVisible(true)}
+                >
+                  Másik ikon
+                </Button>
+                {!!category && icon !== getCategory(category)?.defaultIcon && (
+                  <Button
+                    testID="buziness-icon-reset"
+                    mode="text"
+                    onPress={() => setIcon(getCategory(category)?.defaultIcon ?? null)}
+                  >
+                    Alapértelmezett
+                  </Button>
+                )}
+              </View>
             </Surface>
           </View>
 
@@ -746,6 +847,8 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
                   ? `POINT(${circle.location.longitude} ${circle.location.latitude})`
                   : null,
                 recommendations: 0,
+                category,
+                icon,
               }}
             />
           </View>
@@ -774,6 +877,14 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
           </Button>
         </Surface>
         </KeyboardAvoidingView>
+
+        <IconPickerModal
+          visible={iconPickerVisible}
+          onDismiss={() => setIconPickerVisible(false)}
+          category={category}
+          value={buzinessIcon({ icon, category })}
+          onSelect={setIcon}
+        />
 
         <Portal>
           <Modal

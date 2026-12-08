@@ -16,6 +16,7 @@ import FiFeMap from "@/components/mapView/FiFeMap";
 import { LatLng, Marker } from "@/components/mapView/mapView";
 import { MyAppbar } from "@/components/MyAppBar";
 import CategoryChip from "@/components/CategoryChip";
+import { buzinessIcon, getCategory } from "@/constants/categories";
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
 import { Tables } from "@/database.types";
@@ -60,6 +61,7 @@ import {
   ActivityIndicator,
   Appbar,
   Button,
+  Icon,
   IconButton,
   Portal,
   Surface,
@@ -529,7 +531,28 @@ export default function Index() {
               >
                 {/* Title + chips + byline */}
                 <View style={{ gap: Spacing.sm }}>
-                  <ThemedText variant="headlineLarge">{title}</ThemedText>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.md }}>
+                    {(!!data.icon || !!getCategory(data.category)) && (
+                      <View
+                        style={{
+                          width: 52,
+                          height: 52,
+                          borderRadius: 26,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          backgroundColor: theme.colors.secondaryContainer,
+                        }}
+                      >
+                        <Icon
+                          testID="buziness-detail-icon"
+                          source={buzinessIcon(data)}
+                          size={30}
+                          color={theme.colors.onSecondaryContainer}
+                        />
+                      </View>
+                    )}
+                    <ThemedText variant="headlineLarge" style={{ flex: 1 }}>{title}</ThemedText>
+                  </View>
 
                   <View
                     style={{
@@ -538,6 +561,17 @@ export default function Index() {
                       gap: Spacing.xs,
                     }}
                   >
+                    {!!getCategory(data.category) && (
+                      <CategoryChip
+                        key="category-main"
+                        icon={getCategory(data.category)?.defaultIcon}
+                        iconColor={theme.colors.onSecondaryContainer}
+                        style={{ backgroundColor: theme.colors.secondaryContainer }}
+                        textStyle={{ color: theme.colors.onSecondaryContainer }}
+                      >
+                        {getCategory(data.category)?.name ?? ""}
+                      </CategoryChip>
+                    )}
                     {!!isNew && (
                       <CategoryChip key="category-new" style={{ backgroundColor: theme.colors.tertiary }} textStyle={{ color: theme.colors.onTertiary }}>új</CategoryChip>
                     )}

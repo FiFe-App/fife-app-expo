@@ -11,6 +11,8 @@ import RequestResults from "@/components/search/RequestResults";
 import NewRequestButton from "@/components/search/NewRequestButton";
 import ViewSwitch from "@/components/search/ViewSwitch";
 import SearchFilterModal from "@/components/search/SearchFilterModal";
+import CategoryFilterChips from "@/components/buziness/CategoryFilterChips";
+import { storeBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
 import Measure from "@/components/tutorial/Measure";
 import { Button } from "@/components/Button";
 import { MyAppbar } from "@/components/MyAppBar";
@@ -67,6 +69,7 @@ export default function SearchScreen() {
 
   const buzinessCircle = useSelector((state: RootState) => state.buziness.searchParams?.searchCircle);
   const buzinessIngyen = useSelector((state: RootState) => state.buziness.searchParams?.ingyen) ?? false;
+  const buzinessCategory = useSelector((state: RootState) => state.buziness.searchParams?.category) ?? null;
   const view = useSelector((state: RootState) => state.search.view);
   const fifeCircle = useSelector((state: RootState) => state.users.userSearchParams?.searchCircle);
   // What is typed in the box right now; the "Új kérés" buttons carry it into the modal.
@@ -180,11 +183,17 @@ export default function SearchScreen() {
       : mode === "biznisz"
         ? !!buzinessCircle || buzinessIngyen
         : !!fifeCircle;
+  const pickCategory = useCallback((category: string | null) => {
+    dispatch(storeBuzinessSearchParams({ category }));
+    search(q, { category });
+  }, [dispatch, search, q]);
+
   const { title, filters } = searchTitle({
     mode,
     q,
     scope,
     ingyen: buzinessIngyen,
+    category: buzinessCategory,
     hasCircle: mode === "fife" ? !!fifeCircle : !!buzinessCircle,
   });
 
@@ -275,6 +284,12 @@ export default function SearchScreen() {
         </Measure>
       </ThemedView>
 
+      {mode === "biznisz" && !showHistory && (
+        <ThemedView type="card" style={{ paddingBottom: Spacing.xs }}>
+          <CategoryFilterChips value={buzinessCategory} onChange={pickCategory} />
+        </ThemedView>
+      )}
+
       {showHistory ? (
         <FlatList
           data={listData}
@@ -337,6 +352,8 @@ export default function SearchScreen() {
           error={error}
           reload={() => search(q)}
           typed={typed}
+          showCategories={!q && !buzinessCategory}
+          onCategoryPick={pickCategory}
         />
       ) : mode === "fife" ? (
         <FifeResults q={q} reloadKey={reloadKey} view={view} />

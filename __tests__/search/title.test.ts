@@ -34,6 +34,14 @@ describe("searchTitle", () => {
     expect(searchTitle({ mode: "kerelem", q: "kert", scope: "mine" }).filters).toEqual(["saját"]);
   });
 
+  it("names the selected category among the bizniszek filters only", () => {
+    expect(searchTitle({ mode: "biznisz", category: "kert", ingyen: true }).filters).toEqual([
+      "kert és növények",
+      "ingyenes",
+    ]);
+    expect(searchTitle({ mode: "fife", category: "kert" }).filters).toEqual([]);
+  });
+
   it("has no filter lines when nothing was narrowed", () => {
     expect(searchTitle({ mode: "biznisz" }).filters).toEqual([]);
     expect(searchTitle({ mode: "kerelem", scope: "for_me" }).filters).toEqual([]);

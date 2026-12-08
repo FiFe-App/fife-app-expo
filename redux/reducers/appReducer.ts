@@ -10,7 +10,12 @@ import { CircleType } from "@/redux/store.type";
 export interface BuzinessDraft {
   title: string;
   description: string;
+  /** The keywords (tags) typed in; not the category below. */
   categories: string[];
+  /** The chosen category's slug (constants/categories.ts). Optional: older drafts lack it. */
+  category?: string | null;
+  /** The icon picked for the biznisz; null follows the category's default. */
+  icon?: string | null;
   ingyen: boolean;
   isPublic: boolean;
   circle: CircleType | null;
