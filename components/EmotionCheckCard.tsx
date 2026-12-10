@@ -42,6 +42,7 @@ function EmotionCheckCardInner({ onNoteFocus }: EmotionCheckCardProps) {
 
   return (
     <Card style={{ marginVertical: Spacing.sm }} elevation={1}>
+      <Stitch/>
       <Link asChild href="/user/emotion-history">
         <TouchableRipple>
           <View style={{ flex:1,flexDirection:"row",alignItems:"center", paddingHorizontal:Spacing.md }}>
@@ -90,7 +91,6 @@ function EmotionCheckCardInner({ onNoteFocus }: EmotionCheckCardProps) {
           </Button>
         </Card.Content>
       ) : null}
-      <Stitch />
     </Card>
   );
 }

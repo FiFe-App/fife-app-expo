@@ -266,7 +266,7 @@ export const modeTokens = {
       // own), in place of the Én side's warm, brownish greys: text, icons, lines, snackbars.
       onSurface: "#1F1B26",
       onSurfaceVariant: "#4E4759",
-      outline: "#7B7389",
+      outline: "#828282",
       outlineVariant: "#D8D2E2",
       inverseSurface: "#332F3B",
       inverseOnSurface: "#F4F0F8",

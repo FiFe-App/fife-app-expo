@@ -82,8 +82,7 @@ const RequestCard = memo(
     const card = (
       <Surface
         style={[styles.container, solved && { opacity: 0.8 }]}
-        elevation={2}
-        mode="flat"
+        mode="elevated" elevation={1}
       >
         <View style={styles.header}>
           <ProfileImage

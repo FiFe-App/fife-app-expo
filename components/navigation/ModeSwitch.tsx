@@ -13,6 +13,9 @@ import { BorderRadius } from "@/constants/borderRadius";
 import type { AppMode } from "@/lib/mode/appMode";
 import { ThemedText } from "../ThemedText";
 import { enModeIcon, miModeIcon } from "./modeIcons";
+import { Badge } from "react-native-paper";
+import { RootState } from "@/redux/store";
+import { useSelector } from "react-redux";
 
 interface ModeSwitchProps {
   mode: AppMode;
@@ -89,6 +92,8 @@ export default function ModeSwitch({ mode, onSwitch }: ModeSwitchProps) {
       ? theme.dark ? "#E0A6BE" : "#8F4F6E"
       : theme.dark ? "#FDEDC8" : "#7A5A2E";
 
+  const unreadCounts = useSelector((state: RootState) => state.chat.unreadCounts);
+  const totalUnread = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
   // 0 = Én, 1 = Mi. Follows `mode`, so it starts the moment the user taps
   // (BottomNavigation flips `mode` before the navigation begins).
   const progress = useSharedValue(mode === "mi" ? 1 : 0);
@@ -162,6 +167,10 @@ export default function ModeSwitch({ mode, onSwitch }: ModeSwitchProps) {
       </Animated.View>
       {half("en", "Én")}
       {half("mi", "Mi")}
+      {totalUnread > 0 && <View pointerEvents="none" style={{ position: "absolute", bottom: 10, right: 28, zIndex:100 }}>
+        <Badge size={8} style={{ backgroundColor: theme.colors.error }}>
+        </Badge>
+      </View>}
     </View>
   );
 }
