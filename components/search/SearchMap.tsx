@@ -1,4 +1,6 @@
 import MyLocationIcon from "@/assets/images/myLocationIcon";
+import { modeTokens, useAppTheme } from "@/assets/theme";
+import { useAppMode } from "@/lib/mode/appMode";
 import { useMyLocation } from "@/hooks/useMyLocation";
 import { addSnack } from "@/redux/reducers/infoReducer";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -49,6 +51,9 @@ export const SearchMap = ({
   searchHereLoading,
   focusOn,
 }: SearchMapProps) => {
+  const theme = useAppTheme();
+  // On the Mi side the "search here" button is the butter highlight of the screen.
+  const highlight = useAppMode() === "mi" ? modeTokens.mi[theme.dark ? "dark" : "light"] : null;
   const dispatch = useDispatch();
   const { myLocation } = useMyLocation();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -193,6 +198,8 @@ export const SearchMap = ({
             <Button
               testID="map-search-here"
               mode="elevated"
+              buttonColor={highlight?.highlight}
+              textColor={highlight?.onHighlight}
               loading={searchHereLoading}
               onPress={() => {
                 const region = regionRef.current;
