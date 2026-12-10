@@ -16,8 +16,8 @@ const SvgComponent = ({ size = 20, ...props }: MySvgProps) => {
   // Én: the cream/orange container pair; Mi: the rose pin.
   const mode = useAppMode();
   const pin = mode === "mi" ? modeTokens.mi[theme.dark ? "dark" : "light"] : null;
-  const fill = pin ? pin.pin : theme.colors.secondaryContainer;
-  const dot = pin ? pin.onPin : theme.colors.onSecondaryContainer;
+  const fill = theme.colors.secondaryContainer;
+  const dot = theme.colors.onSecondaryContainer;
   return (
     <Svg width={actualSize} height={actualSize}
     viewBox={`0 0 ${actualSize} ${actualSize}`} fill="none" {...props}>

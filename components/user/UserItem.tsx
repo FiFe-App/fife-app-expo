@@ -28,42 +28,42 @@ const UserItem = ({ data, showOptions }: UserItemProps) => {
   return (
     <Link href={{ pathname: "/user/[uid]", params: { uid: id } }} asChild>
       <Pressable>
-        <Surface style={styles.container} elevation={2} mode="flat">
-        <View style={{ flexDirection: "row", gap: Spacing.md }}>
-          <ProfileImage
-            modal
-            uid={id}
-            size={50}
-            avatar_url={avatar_url}
-            style={{ width: 80, height: 80, borderRadius: BorderRadius.sm }}
-          />
-          <View style={{ flex: 1, gap: Spacing.xs }}>
-            <Text variant="titleLarge" style={{ fontSize: 18, lineHeight: 24 }}>{full_name || "Nincs név"}</Text>
-            {!!username && (
-              <Text
-                variant="labelMedium"
-                numberOfLines={1}
-                style={{ color: theme.colors.onSurfaceVariant }}
-              >
-                @{username}
-              </Text>
-            )}
-            <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs }}>
-              {buzinesses?.map((buziness, i) => (
-                <CategoryChip key={"buziness" + i}>{buziness}</CategoryChip>
-              ))}
-            </View>
-            <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.sm }}>
-              {!showOptions && !!created_at && distance != null && (
-                <MetaStat icon="map-marker">{toDistanceText(distance / 1000)} távolságra</MetaStat>
+        <Surface style={styles.container} mode="elevated" elevation={1} >
+          <View style={{ flexDirection: "row", gap: Spacing.md }}>
+            <ProfileImage
+              modal
+              uid={id}
+              size={50}
+              avatar_url={avatar_url}
+              style={{ width: 80, height: 80, borderRadius: BorderRadius.sm }}
+            />
+            <View style={{ flex: 1, gap: Spacing.xs }}>
+              <Text variant="titleLarge" style={{ fontSize: 18, lineHeight: 24 }}>{full_name || "Nincs név"}</Text>
+              {!!username && (
+                <Text
+                  variant="labelMedium"
+                  numberOfLines={1}
+                  style={{ color: theme.colors.onSurfaceVariant }}
+                >
+                  @{username}
+                </Text>
               )}
-              {recommendations > 0 && (
-                <MetaStat icon="account-group">{recommendations} ember tartja megbízhatónak</MetaStat>
-              )}
+              <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs }}>
+                {buzinesses?.map((buziness, i) => (
+                  <CategoryChip key={"buziness" + i}>{buziness}</CategoryChip>
+                ))}
+              </View>
+              <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.sm }}>
+                {!showOptions && !!created_at && distance != null && (
+                  <MetaStat icon="map-marker">{toDistanceText(distance / 1000)} távolságra</MetaStat>
+                )}
+                {recommendations > 0 && (
+                  <MetaStat icon="account-group">{recommendations} ember tartja megbízhatónak</MetaStat>
+                )}
+              </View>
             </View>
           </View>
-        </View>
-        <Stitch />
+          <Stitch />
         </Surface>
       </Pressable>
     </Link>

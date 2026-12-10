@@ -98,7 +98,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
   };
 
   const card = (
-    <Surface style={styles.container} elevation={2} mode="flat">
+    <Surface style={styles.container} mode="elevated" elevation={1}>
           <View style={{ flexDirection: "row" }}>
             <View style={{ flex: 1 }}>
               <Text variant="titleLarge" style={{ fontSize: 18, lineHeight: 24 }}>{title}</Text>

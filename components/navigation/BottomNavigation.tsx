@@ -57,6 +57,7 @@ const BottomNavigation = () => {
   const insets = useSafeAreaInsets();
   const { uid, userData, messagingEnabled } = useSelector((state: RootState) => state.user);
   const unreadCounts = useSelector((state: RootState) => state.chat.unreadCounts);
+  const totalUnread = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
   const avatarUrl = userData?.avatar_url;
   // The side the route is on. It only changes once the new screen has been
   // rendered — which, on a heavy screen, can take a while.
@@ -165,7 +166,6 @@ const BottomNavigation = () => {
     );
   }, [pendingMode]);
 
-  const totalUnread = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
   const accent = mode === "mi" ? theme.colors.tertiary : theme.colors.secondary;
   const activePillBg = modeTokens[mode][theme.dark ? "dark" : "light"].switchActive;
 

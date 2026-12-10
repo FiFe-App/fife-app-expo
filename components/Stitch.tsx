@@ -15,7 +15,7 @@ interface StitchProps {
  * content's background but takes no touches and no room. Its thread is the theme's neutral
  * outline, softened, so it follows the side of the app (Én / Mi) and the light / dark theme.
  */
-export const Stitch = ({ radius = BorderRadius.lg, inset = 5 }: StitchProps) => {
+export const Stitch = ({ radius = BorderRadius.lg, inset = 2 }: StitchProps) => {
   const theme = useAppTheme();
   return (
     <View
@@ -31,7 +31,7 @@ export const Stitch = ({ radius = BorderRadius.lg, inset = 5 }: StitchProps) => 
         borderWidth: 1,
         borderStyle: "dashed",
         borderColor: theme.colors.outline,
-        opacity: 0.45,
+        opacity: 0.1,
       }}
     />
   );
