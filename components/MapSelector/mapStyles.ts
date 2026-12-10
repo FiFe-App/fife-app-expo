@@ -327,11 +327,14 @@ export const miDarkMapStyle = buildMapStyle({
   waterText: "#A9B4E0",
 });
 
-/** The map style that goes with a side of the app and the light / dark theme. */
+/**
+ * The map style that goes with a side of the app and the light / dark theme. A dark theme always
+ * gets a dark map; the light Mi map is Google's own (undefined).
+ */
 export const mapStyleFor = (mode: "en" | "mi", isDark: boolean) =>
   mode === "mi"
     ? isDark
-      ? undefined
+      ? miDarkMapStyle
       : undefined
     : isDark
       ? darkMapStyle
