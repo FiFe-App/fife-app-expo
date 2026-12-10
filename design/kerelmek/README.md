@@ -311,6 +311,7 @@ Korlátok, amiket a tervezésnél figyelembe kell venni:
 ## Mi téma: nyugodt paletta
 
 - A háttér/felület szürkés levendula (kicsit több színnel, mint a tiszta szürke): `#F8F5FC` / `#E8E1F6` / `#F0EBF9`, sötétben `#1E1A2C` / `#2B2640` / `#362F4D`.
-- Chipek, aktív fül háttere és a Mi kapcsoló vajsárga (`#F5E1A7`, sötétben `#4D4326`), barna szöveggel; a pinek rózsa (`#BF7D99`); a címek és kiemelések sötétebb rózsa (`#8F4F6E`, sötétben `#E0A6BE`), hogy olvashatók maradjanak. A gombok változatlanul fekete / arany.
+- **„Rózsa chipek” változat (jelenlegi):** a chipek, a térképgombok és a Mi kapcsoló rózsa (`#BF7D99` sötét szöveggel, sötétben `#6B3F55` világos rózsa szöveggel); az aktív fül pirulája világos rózsa (`#EBCAD8`, sötétben `#6B3F55`), hogy a sötétebb rózsa ikon olvasható maradjon. A vajsárga (`#F5E1A7`, barna `#4A3B10`) a pineké és a „Keress ezen a környéken” gombé (sötétben `#4D4326`). A címek és kiemelések sötétebb rózsa (`#8F4F6E`, sötétben `#E0A6BE`). A gombok változatlanul fekete / arany.
+- Előző változat („Szürkés levendula”): vajsárga chipek és kapcsoló, rózsa pinek.
 - A térkép stílusa (`miLightMapStyle`, `miDarkMapStyle`) ugyanezt a palettát követi. Tokenek: `assets/theme.ts` › `modeTokens.mi`.
 - **Színátnézés (szabályok):** a semleges színek (szöveg, ikon, vonal, snackbar) a levendula háttér felé hangolt szürkék, nem az Én oldal barnás szürkéi. Kitöltött elemnek (vajsárga gomb, aktív chip) nincs más árnyalatú körvonala: a kitöltés és egy halvány árnyék emeli ki. Az aktív chip vajsárga, a többi szaggatott semleges vonal. A Mi kapcsoló is vajsárga, a sávja levendula-szürke, a „Mi” felirat inaktívan rózsa. Minden szöveg–háttér pár legalább 4.5:1 (WCAG AA).

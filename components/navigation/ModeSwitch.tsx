@@ -38,10 +38,11 @@ const raisedStops = {
     light: ["#FFFFFF", "#FDEBC8", "#F6DDAE"],
     dark: ["#5C5544", "#4D4738", "#403B2E"],
   },
-  // The butter of the Mi side (modeTokens.mi.switchActive), as the cream is the Én side's.
+  // The rose of the Mi side (its chips, modeTokens.mi secondaryContainer), as the cream is the
+  // Én side's.
   mi: {
-    light: ["#FFFBEF", "#F5E1A7", "#EBD28E"],
-    dark: ["#5C5030", "#4D4326", "#40381F"],
+    light: ["#D7A3BA", "#BF7D99", "#AE6B88"],
+    dark: ["#7D4C64", "#6B3F55", "#5A3447"],
   },
 } as const;
 

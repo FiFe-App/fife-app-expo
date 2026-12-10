@@ -244,20 +244,24 @@ export const modeTokens = {
     dark: { switchActive: "#4d4738", accent: "#FF5C42" },
   },
   mi: {
-    // Calm palette: a greyish-lavender ground (the only purple), butter chips and switch, rose
-    // pins and a deeper rose for text accents. See the design notes (design/mi-theme).
+    // "Rózsa chipek": a greyish-lavender ground (the only purple), rose chips and switch, butter
+    // pins and "search here" button, a deeper rose for text accents. See design/kerelmek/README.md.
     light: {
-      switchActive: "#F5E1A7",
+      // The active tab's pill: a light rose, so the deep rose icon on it stays readable.
+      switchActive: "#EBCAD8",
       accent: "#8F4F6E",
-      pin: "#BF7D99",
-      onPin: "#2A1620",
+      pin: "#F5E1A7",
+      onPin: "#4A3B10",
+      // The one butter call to action of a screen ("Keress ezen a környéken").
+      highlight: "#F5E1A7",
+      onHighlight: "#4A3B10",
       background: "#F8F5FC",
       surface: "#E8E1F6",
       surfaceVariant: "#F0EBF9",
       tertiaryContainer: "#F0D9E3",
       onTertiaryContainer: "#4A2234",
-      secondaryContainer: "#F5E1A7",
-      onSecondaryContainer: "#4A3B10",
+      secondaryContainer: "#BF7D99",
+      onSecondaryContainer: "#2A1620",
       // Neutrals tinted towards the lavender ground (a little chroma, never a colour of their
       // own), in place of the Én side's warm, brownish greys: text, icons, lines, snackbars.
       onSurface: "#1F1B26",
@@ -280,17 +284,19 @@ export const modeTokens = {
       },
     },
     dark: {
-      switchActive: "#4D4326",
+      switchActive: "#6B3F55",
       accent: "#E0A6BE",
-      pin: "#BF7D99",
-      onPin: "#2A1620",
+      pin: "#F5E1A7",
+      onPin: "#4A3B10",
+      highlight: "#4D4326",
+      onHighlight: "#F5E1A7",
       background: "#1E1A2C",
       surface: "#2B2640",
       surfaceVariant: "#362F4D",
       tertiaryContainer: "#5A3A4B",
       onTertiaryContainer: "#FBE3EC",
-      secondaryContainer: "#4D4326",
-      onSecondaryContainer: "#F5E1A7",
+      secondaryContainer: "#6B3F55",
+      onSecondaryContainer: "#FBE3EC",
       onSurface: "#E9E4F0",
       onSurfaceVariant: "#CAC3D6",
       outline: "#958DA3",
