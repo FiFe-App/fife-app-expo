@@ -2,28 +2,27 @@ import { useAppTheme } from "@/assets/theme";
 import { Spacing } from "@/constants/spacing";
 import { useRequests } from "@/hooks/useRequests";
 import { searchHref } from "@/lib/search/href";
-import { openRequestComposer } from "@/redux/reducers/requestsReducer";
 import { RootState } from "@/redux/store";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { Pressable, View } from "react-native";
 import { ActivityIndicator, Icon } from "react-native-paper";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { Button } from "../Button";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
+import { ForMeEmpty, ForMeHint } from "./ForMeInfo";
 import RequestCard from "./RequestCard";
 
 const STRIP_SIZE = 6;
 
 /**
- * "Kérések neked": the section under the FiFe Radar on the community screen. The server puts the
- * requests that fit the user's bizniszek first and keeps them to the user's surroundings.
- * "Mind" opens the full list; with nothing to show it invites the user to ask for something.
+ * "Kérések neked": the section under the FiFe Radar on the community screen. The server keeps
+ * only the requests around the user that fit their interests or bizniszek, and a line under the
+ * title says so. "Mind" opens the full list; an empty slice says what the user can do about it.
  */
 export const RequestsForYou = () => {
   const theme = useAppTheme();
-  const dispatch = useDispatch();
   const uid = useSelector((state: RootState) => state.user.uid);
   const { data, loading, error, fetched, load, remove } = useRequests(STRIP_SIZE);
 
@@ -74,6 +73,9 @@ export const RequestsForYou = () => {
           </Pressable>
         </View>
       </View>
+      <View style={{ paddingHorizontal: Spacing.lg }}>
+        <ForMeHint />
+      </View>
 
       {!!error && (
         <ThemedView style={{ margin: 6, alignItems: "center", padding: Spacing.sm }} type="error">
@@ -82,14 +84,7 @@ export const RequestsForYou = () => {
       )}
 
       {empty ? (
-        <View style={{ alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.md }}>
-          <ThemedText style={{ textAlign: "center" }}>
-            Nincs kérés a környékeden.
-          </ThemedText>
-          <Button mode="contained-tonal" onPress={() => dispatch(openRequestComposer())}>
-            Kérj te valamit
-          </Button>
-        </View>
+        <ForMeEmpty />
       ) : (
         <View style={{ gap: Spacing.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm }}>
           {data.map((item) => (

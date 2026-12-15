@@ -485,7 +485,7 @@ function RootContent() {
             the app's own light/dark choice, not the phone's. */}
         {Platform.OS === "android" && (
           <>
-            <NavigationBar style={isDarkMode ? "dark" : "light"} />
+            <NavigationBar style={isDarkMode ? "light" : "dark"} />
             <View
               pointerEvents="none"
               style={{

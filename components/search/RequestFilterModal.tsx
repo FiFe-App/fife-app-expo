@@ -8,7 +8,7 @@ import { ModalCard, modalContainerStyle } from "../ModalCard";
 
 const DESCRIPTIONS: Record<string, string> = {
   all: "Minden nyitott kérés",
-  for_me: "A környékeden, a bizniszeid és az érdeklődési köreid szerint előre rendezve",
+  for_me: "Csak a környékeden, ami az érdeklődési köreidhez vagy a bizniszeidhez illik",
   mine: "A te kéréseid, a megoldottak is",
   solved: "Archivált, megoldott kérések",
 };

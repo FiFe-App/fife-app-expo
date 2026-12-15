@@ -4,6 +4,7 @@ import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 import type { RequestItem, RequestScope } from "@/lib/requests/types";
 import { FlatList, View } from "react-native";
 import { ActivityIndicator, Icon } from "react-native-paper";
+import { ForMeEmpty, ForMeHint } from "../requests/ForMeInfo";
 import RequestCard from "../requests/RequestCard";
 import { ThemedText } from "../ThemedText";
 import { ThemedView } from "../ThemedView";
@@ -12,10 +13,9 @@ import NewRequestButton from "./NewRequestButton";
 /** The empty-state copy per slice of the kérések: what the user can do about it differs. */
 const EMPTY: Record<RequestScope, { title: string; hint: string }> = {
   all: { title: "Még nincs kérés.", hint: "Légy te az első, aki kér valamit a közösségtől!" },
-  for_me: {
-    title: "Most nincs a környékeden neked való kérés.",
-    hint: "Bővítsd a keresést, vagy kérj te valamit.",
-  },
+  // Not shown: the "Neked" slice has its own empty state (ForMeEmpty), which knows whether the
+  // user has anything to match the requests against.
+  for_me: { title: "", hint: "" },
   mine: { title: "Még nem kértél semmit.", hint: "Ha elakadtál valamivel, kérdezd meg a közösséget!" },
   solved: { title: "Még nincs megoldott kérés.", hint: "Itt jelennek meg az archivált kérések." },
 };
@@ -73,6 +73,7 @@ export const RequestList = ({
         paddingBottom: MODE_SWITCH_CLEARANCE + Spacing.md,
         flexGrow: 1,
       }}
+      ListHeaderComponent={scope === "for_me" && !q.trim() ? <ForMeHint /> : null}
       renderItem={({ item }) => (
         <RequestCard data={item} onDeleted={onDeleted} onBlocked={onBlocked} onSolved={onSolved} />
       )}
@@ -86,6 +87,8 @@ export const RequestList = ({
               {error}
             </ThemedText>
           </ThemedView>
+        ) : empty && scope === "for_me" && !q.trim() ? (
+          <ForMeEmpty />
         ) : empty ? (
           <View style={{ alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xl }}>
             <Icon source="hand-heart-outline" size={40} color={theme.colors.onSurfaceVariant} />
