@@ -357,7 +357,7 @@ describe("the search screen: Új kérés", () => {
 
     await act(async () => searchBox().onChangeText(" fúrógép kell "));
 
-    expect(await screen.findAllByText("Új kérés ezzel a szöveggel: „fúrógép kell”")).toHaveLength(1);
+    expect(await screen.findAllByText("Új kérés ezzel a címmel: „fúrógép kell”")).toHaveLength(1);
     await fireEvent.press(screen.getByTestId("search-new-request"));
     expect(store.getState().requests.composer).toEqual({ open: true, initialTitle: "fúrógép kell" });
   });

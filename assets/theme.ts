@@ -261,7 +261,7 @@ export const modeTokens = {
       tertiaryContainer: "#F0D9E3",
       onTertiaryContainer: "#4A2234",
       secondaryContainer: "#BF7D99",
-      onSecondaryContainer: "#2A1620",
+      onSecondaryContainer: "#ffffff",
       // Neutrals tinted towards the lavender ground (a little chroma, never a colour of their
       // own), in place of the Én side's warm, brownish greys: text, icons, lines, snackbars.
       onSurface: "#1F1B26",

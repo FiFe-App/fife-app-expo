@@ -59,6 +59,7 @@ export const RequestList = ({
     : EMPTY[scope];
 
   return (
+    <>
     <FlatList
       testID="search-requests"
       data={data}
@@ -72,7 +73,6 @@ export const RequestList = ({
         paddingBottom: MODE_SWITCH_CLEARANCE + Spacing.md,
         flexGrow: 1,
       }}
-      ListHeaderComponent={<NewRequestButton text={typed} testID="search-new-request" />}
       renderItem={({ item }) => (
         <RequestCard data={item} onDeleted={onDeleted} onBlocked={onBlocked} onSolved={onSolved} />
       )}
@@ -97,6 +97,10 @@ export const RequestList = ({
         ) : null
       }
     />
+    <View style={{position:"absolute",right:Spacing.md,bottom:MODE_SWITCH_CLEARANCE+Spacing.md}}>
+      <NewRequestBugtton text={typed} testID="search-new-request" />
+    </View>
+    </>
   );
 };
 

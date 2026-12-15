@@ -269,7 +269,7 @@ Korlátok, amiket a tervezésnél figyelembe kell venni:
 - **Korábbi keresések** csak akkor látszanak, ha a felhasználó a keresőmezőbe koppint (a lista a mező elhagyásakor eltűnik). A kéréseknek nincs keresési előzménye. A billentyűzet csak akkor nyílik meg, ha a keresőmezőre koppintva (a Környék és az Otthon álkeresője, `focus=1`) érkezik a felhasználó.
 - **Cím ("Találatok")** a kategóriától és a szűrőtől függ: "Új bizniszek", "FiFe Radar", "Kérések neked", "Találatok a kérések között: kert · saját", "Új bizniszek · ingyenes, kiválasztott helyen".
 - **Szűrés** mindig látszik; a modal a kategóriától függ (bizniszek: hely, ingyenes, AI; fifék: hely; kérések: Mind / Neked / Saját / Megoldott). A szűrő a keresést helyben finomítja, nem új előzmény-bejegyzés. Kérések szöveges keresése alapból az összes kérésben keres (nem csak a "Neked" szeleten).
-- **Új kérés** gomb a bizniszek és a kérések listájának tetején és alján is, a keresőmező aktuális szövegével: "Új kérés ezzel a szöveggel: „…”".
+- **Új kérés** gomb a bizniszek és a kérések listájának tetején és alján is, a keresőmező aktuális szövegével: "Új kérés ezzel a címmel: „…”".
 
 ## Kérés oldala (`/kerelmek/[id]`)
 
