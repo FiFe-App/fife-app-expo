@@ -15,6 +15,7 @@ import {
 import createThumbnail from "@/lib/functions/createThumbnail";
 import getUploadData from "@/lib/functions/getUploadData";
 import { supabase } from "@/lib/supabase/supabase";
+import { maskLocation } from "@/lib/location/maskLocation";
 import { useMyBuzinesses } from "@/hooks/useMyBuzinesses";
 import { useLogout } from "@/hooks/useLogout";
 import { addSnack, showLoading, hideLoading, setOptions, clearOptions } from "@/redux/reducers/infoReducer";
@@ -172,6 +173,9 @@ export default function Index() {
           dispatch(hideLoading());
           return;
         }
+        // Never the exact point: the centre of a ~500 m cell, as the server
+        // stores it anyway (lib/location/maskLocation.ts).
+        const masked = userLocation ? maskLocation(userLocation.location) : null;
         // location/location_radius_m are not in the authenticated SELECT
         // grant, so they must be written via a SECURITY DEFINER function
         const { error: locError } = await supabase.rpc(
@@ -179,8 +183,8 @@ export default function Index() {
           // NULLs clear the location; the generated types cannot express
           // nullable function arguments.
           {
-            lat: userLocation?.location.latitude ?? null,
-            long: userLocation?.location.longitude ?? null,
+            lat: masked?.latitude ?? null,
+            long: masked?.longitude ?? null,
             radius_m: userLocation?.radius ?? null,
           } as { lat: number; long: number; radius_m: number },
         );
@@ -191,16 +195,16 @@ export default function Index() {
         else
           dispatch(
             setLocation(
-              userLocation
+              userLocation && masked
                 ? {
-                  latitude: userLocation.location.latitude,
-                  longitude: userLocation.location.longitude,
+                  latitude: masked.latitude,
+                  longitude: masked.longitude,
                   radius: userLocation.radius,
                 }
                 : null,
             ),
           );
-        setProfile({ ...profile, location: userLocation?.location || null });
+        setProfile({ ...profile, location: masked });
         dispatch(setName(profile?.full_name));
         console.log(res);
         dispatch(hideLoading());

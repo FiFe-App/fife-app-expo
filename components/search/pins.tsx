@@ -11,7 +11,8 @@ import { View } from "react-native";
 import { Marker, type MapMarkerProps } from "../mapView/mapView";
 import { Icon } from "react-native-paper";
 
-const FIFE_PIN = 44;
+/** The size of a fife pin (its picture), also what spreadPins keeps them apart by. */
+export const FIFE_PIN = 44;
 
 /**
  * The colour of a pin: the butter of the Mi side in a rose contour, the app's primary pair on the

@@ -124,6 +124,12 @@ export default function AdatokTab({
         <ThemedText type="label" style={{ marginBottom: Spacing.sm }}>
           Add meg a környéked, hogy lásd a fiféket a közelben.
         </ThemedText>
+        <ThemedText
+          type="label"
+          style={{ marginBottom: Spacing.sm, color: theme.colors.onSurfaceVariant }}
+        >
+          A pontos helyedet nem mentjük el, kb. 500 méteres körzetre kerekítjük.
+        </ThemedText>
         <View style={{ flexDirection: "row", gap: Spacing.xs, flexWrap: "wrap" }}>
           <Button
             mode="outlined"

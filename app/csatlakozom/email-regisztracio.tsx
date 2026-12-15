@@ -19,6 +19,7 @@ import UsernameInput from "@/components/UsernameInput";
 import { Spacing } from "@/constants/spacing";
 import { PRIVACY_URL, TERMS_URL } from "@/constants/legal";
 import { openExternalUrl } from "@/lib/openExternalUrl";
+import { maskLocation } from "@/lib/location/maskLocation";
 import { addSnack } from "@/redux/reducers/infoReducer";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
@@ -110,8 +111,10 @@ export default function Index() {
       if (userLocation &&
           typeof userLocation.lat === "number" &&
           typeof userLocation.lng === "number") {
-        // Format as PostGIS POINT string
-        metadata.location = `POINT(${userLocation.lng} ${userLocation.lat})`;
+        // Format as PostGIS POINT string. Only the ~500 m cell's centre: the
+        // exact home never leaves the phone (the server masks it again).
+        const masked = maskLocation({ latitude: userLocation.lat, longitude: userLocation.lng });
+        metadata.location = `POINT(${masked.longitude} ${masked.latitude})`;
         if (typeof userLocation.radius === "number") {
           metadata.location_radius_m = userLocation.radius;
         }

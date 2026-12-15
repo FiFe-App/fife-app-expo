@@ -11,7 +11,8 @@ import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import BuzinessItem from "@/components/buziness/BuzinessItem";
 import BuzinessResults from "@/components/search/BuzinessResults";
 import NewRequestButton from "@/components/search/NewRequestButton";
-import { BuzinessPin, FifeMarker, PinMarker, RequestPin } from "@/components/search/pins";
+import { BuzinessPin, FIFE_PIN, FifeMarker, PinMarker, RequestPin } from "@/components/search/pins";
+import { spreadPins, type MapViewport } from "@/lib/map/spreadPins";
 import RequestCard from "@/components/requests/RequestCard";
 import RequestList from "@/components/search/RequestList";
 import SearchFilterModal from "@/components/search/SearchFilterModal";
@@ -31,7 +32,7 @@ import { storeSearchText } from "@/redux/reducers/searchReducer";
 import { storeUserSearchParams } from "@/redux/reducers/usersReducer";
 import { removeFromPreviousSearches } from "@/redux/reducers/userReducer";
 import { RootState } from "@/redux/store";
-import { SearchMode } from "@/redux/store.type";
+import { NearestProfile, SearchMode } from "@/redux/store.type";
 import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Keyboard, Pressable, View } from "react-native";
@@ -59,6 +60,7 @@ const MODES: { key: SearchMode; label: string; icon: string }[] = [
 ];
 
 const NO_HISTORY: string[] = [];
+const EMPTY_PROFILES: NearestProfile[] = [];
 const SCOPES: RequestScope[] = ["all", "for_me", "mine", "solved"];
 const isMode = (value: string | undefined): value is SearchMode =>
   MODES.some((m) => m.key === value);
@@ -307,6 +309,30 @@ export default function SearchScreen() {
     if (Date.now() - lastPickAt.current > 300) setSelectedId(null);
   };
 
+  // What the map shows, for spreading out the fifék that would cover one another. Kept only when
+  // the zoom or the size changes: a pan alone does not move the pins relative to each other.
+  const [viewport, setViewport] = useState<MapViewport | null>(null);
+  const onViewportChange = useCallback((next: MapViewport) => {
+    setViewport((prev) =>
+      prev &&
+      prev.width === next.width &&
+      prev.height === next.height &&
+      Math.abs(prev.latitudeDelta - next.latitudeDelta) / prev.latitudeDelta < 0.05
+        ? prev
+        : next,
+    );
+  }, []);
+  const fifePinned = mode === "fife" && pinsFresh ? fife.pinned : EMPTY_PROFILES;
+  const fifeSpread = useMemo(
+    () =>
+      spreadPins(
+        fifePinned.map((p) => ({ id: p.id, latitude: p.lat, longitude: p.long })),
+        viewport,
+        FIFE_PIN,
+      ),
+    [fifePinned, viewport],
+  );
+
   const mapContent = (() => {
     if (view !== "map") return null;
     if (mode === "biznisz") {
@@ -338,21 +364,24 @@ export default function SearchScreen() {
       };
     }
     if (mode === "fife") {
-      const fifePins = pinsFresh ? fife.pinned : [];
+      const fifePins = fifePinned;
       const selected = fifePins.find((p) => p.id === selectedId);
+      // Where a pin is drawn: moved off the others of its spot (see spreadPins).
+      const at = (p: (typeof fifePins)[number]) =>
+        fifeSpread.get(p.id) ?? { latitude: p.lat, longitude: p.long };
       return {
         markers: fifePins.map((profile) => (
           <FifeMarker
             key={profile.id}
             profile={profile}
-            coordinate={{ latitude: profile.lat, longitude: profile.long }}
+            coordinate={at(profile)}
             anchor={{ x: 0.5, y: 0.5 }}
             zIndex={profile.id === selectedId ? 10 : 1}
             selected={profile.id === selectedId}
             onPress={pick(profile.id)}
           />
         )),
-        focusOn: selected ? { latitude: selected.lat, longitude: selected.long } : null,
+        focusOn: selected ? at(selected) : null,
         card: selected ? <UserItem data={selected} /> : undefined,
         loading: fife.loading,
         searchHere: (area: { latitude: number; longitude: number; radius: number }) => {
@@ -560,6 +589,7 @@ export default function SearchScreen() {
             onBackgroundPress={clearPick}
             card={mapContent.card}
             focusOn={mapContent.focusOn}
+            onViewportChange={onViewportChange}
             onSearchHere={mapContent.searchHere}
             searchHereLoading={mapContent.loading}
           >

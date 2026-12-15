@@ -2,14 +2,16 @@ import MyLocationIcon from "@/assets/images/myLocationIcon";
 import { modeTokens, useAppTheme } from "@/assets/theme";
 import { useAppMode } from "@/lib/mode/appMode";
 import { useMyLocation } from "@/hooks/useMyLocation";
-import { addSnack } from "@/redux/reducers/infoReducer";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useDeviceLocate } from "@/hooks/useDeviceLocate";
+import { useMapCamera } from "@/hooks/useMapCamera";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { MapViewport } from "@/lib/map/spreadPins";
+import type { Region } from "../mapView/mapView";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "react-native-paper";
-import { useDispatch } from "react-redux";
 import FiFeMap from "../mapView/FiFeMap";
 import { MapControls, MapOverlay } from "../mapView/MapControls";
-import { Camera, Marker, type Region } from "../mapView/mapView";
+import { Marker } from "../mapView/mapView";
 
 /** The area the map shows, as "search around here" hands it on. */
 export interface MapArea {
@@ -30,13 +32,12 @@ interface SearchMapProps {
   searchHereLoading?: boolean;
   /** The picked pin: the map moves so it sits in the top centre, clear of the card below. */
   focusOn?: { latitude: number; longitude: number } | null;
+  /** What the map shows and how big it is, after each move: pins are spread out by it. */
+  onViewportChange?: (viewport: MapViewport) => void;
 }
 
 /** Where the picked pin rests: this far down from the top of the map (fraction of its height). */
 const FOCUS_FROM_TOP = 0.2;
-
-/** The smallest a zoom may make the map (degrees of latitude shown): a few dozen metres. */
-const MIN_LATITUDE_DELTA = 0.0003;
 
 /**
  * THE map of the search screen: one instance for every tab, which only changes its pins. It
@@ -50,41 +51,26 @@ export const SearchMap = ({
   onSearchHere,
   searchHereLoading,
   focusOn,
+  onViewportChange,
 }: SearchMapProps) => {
   const theme = useAppTheme();
   // On the Mi side the "search here" button is the butter highlight of the screen.
   const highlight = useAppMode() === "mi" ? modeTokens.mi[theme.dark ? "dark" : "light"] : null;
-  const dispatch = useDispatch();
   const { myLocation } = useMyLocation();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapRef = useRef<any>(null);
-  const regionRef = useRef<Region | null>(null);
+  const { mapRef, regionRef, animateTo, zoom, onRegionChangeComplete } = useMapCamera();
+  const { located, locate: findMe } = useDeviceLocate();
 
-  const animateTo = (region: Region, duration = 400) => {
-    regionRef.current = region;
-    mapRef.current?.animateToRegion(region, duration);
-  };
-
-  // Zoom works on regions, not on the camera: Apple Maps' camera has no `zoom` (it has an
-  // altitude), so the camera route silently did nothing on iOS.
-  const zoom = (by: number) => {
+  // The viewport is the last region the map settled on, on a map of the size it was laid out at.
+  const sizeRef = useRef<{ width: number; height: number } | null>(null);
+  const reportViewport = () => {
     const region = regionRef.current;
-    if (region && mapRef.current) {
-      const factor = Math.pow(0.5, by);
-      animateTo(
-        {
-          ...region,
-          latitudeDelta: Math.max(region.latitudeDelta * factor, MIN_LATITUDE_DELTA),
-          longitudeDelta: Math.max(region.longitudeDelta * factor, MIN_LATITUDE_DELTA),
-        },
-        250,
-      );
-      return;
-    }
-    // The map has not reported a region yet: the camera knows its zoom (Google Maps).
-    mapRef.current?.getCamera().then((cam: Camera) => {
-      if (cam.zoom) cam.zoom += by;
-      mapRef.current?.animateCamera(cam);
+    const size = sizeRef.current;
+    if (!onViewportChange || !region || !size) return;
+    onViewportChange({
+      latitudeDelta: region.latitudeDelta,
+      longitudeDelta: region.longitudeDelta,
+      width: size.width,
+      height: size.height,
     });
   };
 
@@ -107,42 +93,9 @@ export const SearchMap = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusLatitude, focusLongitude]);
 
-  // Where the user is: the device's position when it may be asked for (a simulator or a phone
-  // without a profile place has no other), the profile's place otherwise.
-  // Whether the device may tell where it is (asked of the system once, and after a locate).
-  const [deviceLocated, setDeviceLocated] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    import("expo-location")
-      .then((Location) => Location.getForegroundPermissionsAsync())
-      .then((permission) => alive && setDeviceLocated(permission.granted))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   const locate = async () => {
-    let coords: { latitude: number; longitude: number } | undefined = myLocation?.coords;
-    try {
-      const Location = await import("expo-location");
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.granted) {
-        const position = await Location.getCurrentPositionAsync({});
-        coords = position.coords;
-        setDeviceLocated(true);
-      }
-    } catch (error) {
-      console.log("locate failed", error);
-    }
-    if (!coords) {
-      dispatch(
-        addSnack({
-          title: "Nem érem el a pozíciódat. Engedélyezd a telefon beállításaiban, vagy add meg a környéked a profilodban.",
-        }),
-      );
-      return;
-    }
+    const coords = await findMe();
+    if (!coords) return;
     animateTo({
       latitude: coords.latitude,
       longitude: coords.longitude,
@@ -152,7 +105,14 @@ export const SearchMap = ({
   };
 
   return (
-    <View testID="search-map" style={styles.container}>
+    <View
+      testID="search-map"
+      style={styles.container}
+      onLayout={(e) => {
+        sizeRef.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height };
+        reportViewport();
+      }}
+    >
       <FiFeMap
         ref={mapRef}
         style={StyleSheet.absoluteFill}
@@ -161,7 +121,8 @@ export const SearchMap = ({
         }}
         onPress={onBackgroundPress}
         onRegionChangeComplete={(region: Region) => {
-          regionRef.current = region;
+          onRegionChangeComplete(region);
+          reportViewport();
         }}
         initialCamera={{
           center: {
@@ -183,7 +144,7 @@ export const SearchMap = ({
           </Marker>
         )}
       </FiFeMap>
-      <MapOverlay controls={<MapControls located={deviceLocated || !!myLocation} onLocate={locate} onZoom={zoom} />}>
+      <MapOverlay controls={<MapControls located={located} onLocate={locate} onZoom={zoom} />}>
         {card ? (
           <ScrollView
             testID="map-card"

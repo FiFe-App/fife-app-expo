@@ -1,19 +1,21 @@
+import { useDeviceLocate } from "@/hooks/useDeviceLocate";
+import { useMapCamera } from "@/hooks/useMapCamera";
 import { useMyLocation } from "@/hooks/useMyLocation";
-import React, { useMemo, useRef, useState } from "react";
+import { Spacing } from "@/constants/spacing";
+import React, { useMemo, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 import {
   Button,
   Card,
   Chip,
-  FAB,
   Icon,
-  IconButton,
   List,
   TextInput,
   useTheme
 } from "react-native-paper";
 import NewMarkerIcon from "@/assets/images/newMarkerIcon";
-import { Camera, Circle, MapView, Marker } from "../mapView/mapView";
+import { Circle, Marker } from "../mapView/mapView";
+import { MapControls, MapOverlay } from "../mapView/MapControls";
 import FiFeMap from "../mapView/FiFeMap";
 import styles from "../mapView/style";
 import { MapSelectorProps } from "./MapSelector.types";
@@ -59,30 +61,26 @@ const MapSelector = ({
   const [selectedAddress, setSelectedAddress] = useState<GeoResult | null>(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const showList = addressList.length > 0 && selectedAddress?.formatted_address !== search && searchFocused;
-  const mapRef = useRef<MapView>(null);
+  // The same camera and the same buttons as the search map (components/search/SearchMap.tsx).
+  const { mapRef, animateTo, zoom, onRegionChangeComplete } = useMapCamera();
+  const { located, locate: findMe } = useDeviceLocate();
 
+  // The place the profile already has: drawn faintly, but the locate button no longer goes there.
   const { myLocation } = useMyLocation();
 
   // Determine if we're using dark theme
   const isDarkTheme = theme.dark;
 
-  const panToMyLocation = () => {
-    if (!mapRef.current || !myLocation) return;
-    const region = {
-      latitude: myLocation.coords?.latitude,
-      longitude: myLocation.coords?.longitude,
-      latitudeDelta: 0.0043,
-      longitudeDelta: 0.0034,
-    };
-    mapRef.current.animateToRegion(region, 1000);
-  };
-
-  const zoom = (zoomTo: number) => {
-    if (!mapRef.current) return;
-    mapRef?.current?.getCamera().then((cam: Camera) => {
-      if (cam.zoom) cam.zoom += zoomTo;
-      mapRef?.current?.animateCamera(cam);
-    });
+  // Goes to where the device is and puts the point there: "Kiválasztás" saves that.
+  const locate = async () => {
+    const coords = await findMe();
+    if (!coords) return;
+    setCircle((prev) => ({ ...prev, location: coords }));
+    setSearchFocused(false);
+    animateTo(
+      { ...coords, latitudeDelta: 0.0043, longitudeDelta: 0.0034 },
+      1000,
+    );
   };
   const onSubmit = () => {
     if (setData && circle) {
@@ -191,7 +189,7 @@ const MapSelector = ({
                     };
 
                     setCircle({ location: region, radius: 20 });
-                    mapRef.current.animateToRegion(region, 1000);
+                    animateTo(region, 1000);
                   }}
                 />
               )}
@@ -211,6 +209,7 @@ const MapSelector = ({
               setSearchFocused(false);
             }}
             style={{ width: "100%", height: "100%" }}
+            onRegionChangeComplete={onRegionChangeComplete}
             initialCamera={{
               center: {
                 latitude: circle.location.latitude ?? defaultMapLocation.location.latitude,
@@ -282,36 +281,10 @@ const MapSelector = ({
           }]}>
             <Text style={styles.circleText}>Átmérő: {circleRadiusText}</Text>
           </View>}
-          <View style={styles.zoom}>
-            <IconButton
-              icon="plus"
-              style={{
-                borderBottomLeftRadius: 0,
-                borderBottomRightRadius: 0,
-                margin: 0,
-              }}
-              onPress={() => zoom(1)}
-              mode="contained-tonal"
-              
-            />
-            <IconButton
-              icon="minus"
-              style={{
-                borderTopLeftRadius: 0,
-                borderTopRightRadius: 0,
-                margin: 0,
-              }}
-              onPress={() => zoom(-1)}
-              mode="contained-tonal"
-            />
-          </View>
-          {!!myLocation && (
-            <FAB
-              style={[styles.myLocationButton, { top: 130 }]}
-              icon={myLocation ? "map-marker" : "map-marker-question"}
-              onPress={panToMyLocation}
-            />
-          )}
+          <MapOverlay
+            bottomInset={Spacing.sm}
+            controls={<MapControls located={located} onLocate={locate} onZoom={zoom} />}
+          />
         </View>
         {children}
         <View style={{ padding: 8 }}>

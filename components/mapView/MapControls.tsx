@@ -50,9 +50,12 @@ export const MapControls = ({ located, onLocate, onZoom }: MapControlsProps) => 
 export const MapOverlay = ({
   controls,
   children,
+  bottomInset = MODE_SWITCH_CLEARANCE + Spacing.sm,
 }: {
   controls: ReactNode;
   children?: ReactNode;
+  /** Room kept free at the bottom: the Én/Mi switch on a screen, nothing much in a modal. */
+  bottomInset?: number;
 }) => (
   <View
     testID="map-overlay"
@@ -61,7 +64,7 @@ export const MapOverlay = ({
       position: "absolute",
       left: 0,
       right: 0,
-      bottom: MODE_SWITCH_CLEARANCE + Spacing.sm,
+      bottom: bottomInset,
       // Bounded by the map: a tall card can never push the column up over the header rows
       // (the view switch, Szűrés); it shrinks and scrolls instead.
       top: Spacing.sm,

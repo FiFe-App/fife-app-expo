@@ -14,8 +14,17 @@ jest.mock("@/components/mapView/mapView", () => {
   const { Pressable } = require("react-native");
   return {
     // A pin is a pressable holding what the screen drew for it.
-    Marker: ({ children, onPress }: { children?: React.ReactNode; onPress?: () => void }) => (
-      <Pressable testID="map-pin" onPress={onPress}>
+    Marker: ({
+      children,
+      onPress,
+      coordinate,
+    }: {
+      children?: React.ReactNode;
+      onPress?: () => void;
+      coordinate?: { latitude: number; longitude: number };
+    }) => (
+      // The position goes in the hint, so a test can tell where a pin is drawn.
+      <Pressable testID="map-pin" onPress={onPress} accessibilityHint={JSON.stringify(coordinate)}>
         {children}
       </Pressable>
     ),
@@ -140,6 +149,27 @@ describe("the fifék of the search screen", () => {
 
     expect(await screen.findByText("Fife a")).toBeTruthy();
     expect(screen.queryByText("Fife b")).toBeNull();
+  });
+
+  it("spreads out the fifék of one neighbourhood instead of stacking their pictures", async () => {
+    // Profiles are stored as the centre of a ~500 m cell: neighbours share a point exactly.
+    const store = loggedIn();
+    store.dispatch(setLocation({ latitude: 47.5, longitude: 19.05, radius: 500 }));
+    supabase.rpc.mockResolvedValue({
+      data: [nearby("a", 47.51, 19.06), nearby("b", 47.51, 19.06), nearby("c", 47.51, 19.06)],
+      error: null,
+    });
+
+    store.dispatch(storeSearchView("map"));
+    await renderFife("", store);
+
+    const pins = await screen.findAllByTestId("map-pin");
+    const fifePlaces = pins
+      .map((pin) => pin.props.accessibilityHint as string)
+      // The user's own marker is not one of them.
+      .filter((hint) => hint !== JSON.stringify({ latitude: 47.5, longitude: 19.05 }));
+    expect(fifePlaces).toHaveLength(3);
+    expect(new Set(fifePlaces).size).toBe(3);
   });
 
   it("asks for a page of the fifék big enough for a map", async () => {
