@@ -252,6 +252,8 @@ export const modeTokens = {
       accent: "#8F4F6E",
       pin: "#F5E1A7",
       onPin: "#4A3B10",
+      // The rose contour of a pin: the butter alone hardly shows on the light map.
+      pinRing: "#BF7D99",
       // The one butter call to action of a screen ("Keress ezen a környéken").
       highlight: "#F5E1A7",
       onHighlight: "#4A3B10",
@@ -288,6 +290,7 @@ export const modeTokens = {
       accent: "#E0A6BE",
       pin: "#F5E1A7",
       onPin: "#4A3B10",
+      pinRing: "#BF7D99",
       highlight: "#4D4326",
       onHighlight: "#F5E1A7",
       background: "#1E1A2C",

@@ -285,7 +285,7 @@ const TagInput = ({
                   variant="labelSmall"
                   style={{ color: theme.colors.onSurfaceVariant }}
                 >
-                  {s.usage_count}
+                  {`${s.usage_count} biznisz`}
                 </ThemedText>
               </View>
             </TouchableRipple>
