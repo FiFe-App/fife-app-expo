@@ -38,6 +38,8 @@ interface SearchMapProps {
 
 /** Where the picked pin rests: this far down from the top of the map (fraction of its height). */
 const FOCUS_FROM_TOP = 0.2;
+/** How close the map comes to a picked pin (its height in degrees, ~700 m): the streets show. */
+const FOCUS_LATITUDE_DELTA = 0.0065;
 
 /**
  * THE map of the search screen: one instance for every tab, which only changes its pins. It
@@ -74,15 +76,18 @@ export const SearchMap = ({
     });
   };
 
-  // A picked pin goes to the top centre of the map, at the zoom the user chose: the map's centre
-  // is put south of the pin, so the pin lands in the upper part, above the card.
+  // A picked pin goes to the top centre of the map, and the map comes close to it (never further
+  // out than the user already was): the map's centre is put south of the pin, so the pin lands in
+  // the upper part, above the card.
   const focusLatitude = focusOn?.latitude;
   const focusLongitude = focusOn?.longitude;
   useEffect(() => {
     if (focusLatitude == null || focusLongitude == null) return;
     const region = regionRef.current;
-    const latitudeDelta = region?.latitudeDelta ?? 0.02;
-    const longitudeDelta = region?.longitudeDelta ?? 0.02;
+    const currentLatitudeDelta = region?.latitudeDelta ?? 0.02;
+    const latitudeDelta = Math.min(currentLatitudeDelta, FOCUS_LATITUDE_DELTA);
+    // The width keeps the map's proportions.
+    const longitudeDelta = (region?.longitudeDelta ?? 0.02) * (latitudeDelta / currentLatitudeDelta);
     animateTo({
       latitude: focusLatitude - latitudeDelta * (0.5 - FOCUS_FROM_TOP),
       longitude: focusLongitude,

@@ -15,16 +15,22 @@ import { Icon } from "react-native-paper";
 export const FIFE_PIN = 44;
 
 /**
- * The colour of a pin: the butter of the Mi side in a rose contour, the app's primary pair on the
- * Én side (no contour of its own: a picked pin is ringed in its own colour there).
+ * The colour of a pin: the butter of the Mi side in a rose contour (a deeper rose when picked),
+ * the app's primary pair on the Én side (no contour of its own: a picked pin is ringed in its own
+ * colour there).
  */
 const usePinColors = () => {
   const theme = useAppTheme();
   const mode = useAppMode();
-  if (mode !== "mi") return { bg: theme.colors.primary, fg: theme.colors.onPrimary, ring: null };
+  if (mode !== "mi") {
+    return { bg: theme.colors.primary, fg: theme.colors.onPrimary, ring: null, ringSelected: null };
+  }
   const tokens = modeTokens.mi[theme.dark ? "dark" : "light"];
-  return { bg: tokens.pin, fg: tokens.onPin, ring: tokens.pinRing };
+  return { bg: tokens.pin, fg: tokens.onPin, ring: tokens.pinRing, ringSelected: tokens.pinRingSelected };
 };
+
+/** The contour of a pin: as thick and as big picked as not, only its colour tells it apart. */
+const PIN_BORDER = 2;
 
 /** A biznisz on the map: the app's marker, bigger when picked. */
 export const BuzinessPin = ({ selected }: { selected: boolean }) => (
@@ -52,8 +58,8 @@ export const avatarThumbnailUrls = (profiles: Pick<NearestProfile, "id" | "avata
   });
 
 /**
- * A fife on the map: their profile picture, ringed when picked. A pin is a picture the map takes
- * of the view, so it has no spinner and no network wait of its own: the thumbnail (cached, see
+ * A fife on the map: their profile picture, its contour in another colour when picked. A pin is
+ * a picture the map takes of the view, so it has no spinner and no network wait of its own: the thumbnail (cached, see
  * avatarThumbnailUrls), the original if there is none, and the one shared smiley for the people
  * without a picture — a bundled asset, there at once. `onSettled` tells the marker when the
  * picture is final, so it can stop redrawing itself.
@@ -84,11 +90,12 @@ export const FifePin = ({
         width: FIFE_PIN,
         height: FIFE_PIN,
         borderRadius: BorderRadius.full,
-        borderWidth: selected ? 4 : 2,
-        borderColor: pinColors.ring ?? (selected ? pinColors.bg : theme.colors.background),
+        borderWidth: PIN_BORDER,
+        borderColor: selected
+          ? (pinColors.ringSelected ?? pinColors.bg)
+          : (pinColors.ring ?? theme.colors.background),
         overflow: "hidden",
         backgroundColor: theme.colors.surfaceVariant,
-        transform: [{ scale: selected ? 1.2 : 1 }],
       }}
     >
       <Image
@@ -110,7 +117,7 @@ export const FifePin = ({
  * A marker that redraws itself only while it has to. A map marker with a custom view is a
  * snapshot of that view: left on tracking it is redrawn every frame (slow with many pins), and
  * stopped too early it keeps a half-loaded picture. So it tracks until the picture is `settled`
- * and for a moment after the selection changes (the pin grows or shrinks), then stops.
+ * and for a moment after the selection changes (its contour changes colour), then stops.
  */
 export const PinMarker = ({
   settled = true,
@@ -143,7 +150,7 @@ export const FifeMarker = ({
   );
 };
 
-/** A request on the map: a heart in a circle, bigger and ringed when picked. */
+/** A request on the map: a heart in a circle, its contour in another colour when picked. */
 export const RequestPin = ({ selected, solved }: { selected: boolean; solved: boolean }) => {
   const theme = useAppTheme();
   const pinColors = usePinColors();
@@ -155,10 +162,11 @@ export const RequestPin = ({ selected, solved }: { selected: boolean; solved: bo
         borderRadius: BorderRadius.full,
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: selected ? 4 : 2,
-        borderColor: pinColors.ring ?? (selected ? pinColors.fg : theme.colors.background),
+        borderWidth: PIN_BORDER,
+        borderColor: selected
+          ? (pinColors.ringSelected ?? pinColors.fg)
+          : (pinColors.ring ?? theme.colors.background),
         backgroundColor: solved ? theme.colors.nature : pinColors.bg,
-        transform: [{ scale: selected ? 1.25 : 1 }],
       }}
     >
       <Icon source="hand-heart" size={20} color={solved ? theme.colors.onNature : pinColors.fg} />

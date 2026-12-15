@@ -254,6 +254,8 @@ export const modeTokens = {
       onPin: "#4A3B10",
       // The rose contour of a pin: the butter alone hardly shows on the light map.
       pinRing: "#BF7D99",
+      // The contour of the picked pin: the deeper rose of the text accents.
+      pinRingSelected: "#8F4F6E",
       // The one butter call to action of a screen ("Keress ezen a környéken").
       highlight: "#F5E1A7",
       onHighlight: "#4A3B10",
@@ -291,6 +293,8 @@ export const modeTokens = {
       pin: "#F5E1A7",
       onPin: "#4A3B10",
       pinRing: "#BF7D99",
+      // On the dark map the picked pin's contour is the light rose: the deep one would sink in.
+      pinRingSelected: "#E0A6BE",
       highlight: "#4D4326",
       onHighlight: "#F5E1A7",
       background: "#1E1A2C",

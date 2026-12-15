@@ -339,6 +339,8 @@ describe("the search screen: a picked pin goes to the top centre", () => {
     expect(region.longitude).toBeCloseTo(19.05, 5);
     expect(region.latitude).toBeLessThan(47.5);
     expect(47.5 - region.latitude).toBeCloseTo(region.latitudeDelta * 0.3, 5);
+    // …and comes close to it: the streets around the pin show.
+    expect(region.latitudeDelta).toBeLessThanOrEqual(0.0065);
   });
 
   it("does not move the map when the selection ends", async () => {
