@@ -14,7 +14,8 @@ import { PersistGate } from "redux-persist/integration/react";
 import { ThemedView } from "@/components/ThemedView";
 import { getTheme } from "@/assets/theme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { NavigationBar } from "expo-navigation-bar";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Piazzolla from "@/assets/fonts/Piazzolla.ttf";
 import PiazzollaRegular from "@/assets/fonts/Piazzolla-Regular.ttf";
@@ -79,6 +80,7 @@ function RootContent() {
   const lastReadAt = useSelector((state: RootState) => state.chat.lastReadAt);
   const searchView = useSelector((state: RootState) => state.search.view);
   const { statusBarColor, bottomBarColor } = useSelector((state: RootState) => state.info);
+  const insets = useSafeAreaInsets();
   const hasInitialized = React.useRef(false);
 
   // Anonymous screen views, by route pattern ("/user/[uid]"), never the
@@ -477,6 +479,26 @@ function RootContent() {
           </View>
         </ThemedView>
         <View style={{bottom:0,height:30,width:"100%",backgroundColor:theme.colors.elevation.level1,position:"absolute",zIndex:-1}}/>
+        {/* Android's system navigation bar. The app draws edge to edge (Expo SDK 54+), so the bar
+            has no colour of its own: what lies under it is its background, and only its buttons
+            can be set (setBackgroundColorAsync / setButtonStyleAsync are gone). The buttons follow
+            the app's own light/dark choice, not the phone's. */}
+        {Platform.OS === "android" && (
+          <>
+            <NavigationBar style={isDarkMode ? "dark" : "light"} />
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                bottom: 0,
+                width: "100%",
+                height: insets.bottom,
+                backgroundColor: bottomBarColor || theme.colors.background,
+                zIndex: -1,
+              }}
+            />
+          </>
+        )}
 
         {appLock.locked && (
           <AppLockScreen
