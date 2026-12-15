@@ -8,7 +8,6 @@ import { UserState } from "@/redux/store.type";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, Redirect, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { openBrowserAsync } from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -19,6 +18,8 @@ import { useDispatch, useSelector } from "react-redux";
 import UsernameInput from "@/components/UsernameInput";
 import { Spacing } from "@/constants/spacing";
 import { PRIVACY_URL, TERMS_URL } from "@/constants/legal";
+import { openExternalUrl } from "@/lib/openExternalUrl";
+import { addSnack } from "@/redux/reducers/infoReducer";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
 
@@ -36,6 +37,10 @@ interface SignupMetadata {
 export default function Index() {
   const theme = useAppTheme();
   const dispatch = useDispatch();
+  // A link that cannot open says so: a tap that does nothing is the bug report we had.
+  const openLegal = async (url: string) => {
+    if (!(await openExternalUrl(url))) dispatch(addSnack({ title: `Nem sikerült megnyitni: ${url}` }));
+  };
   // Seeded from the redux draft so "Vissza" and back through the join wizard
   // (which remounts this screen rather than restoring the previous one)
   // doesn't make the visitor retype everything. Password is deliberately
@@ -326,7 +331,7 @@ export default function Index() {
                 <ThemedText
                   variant="labelLarge"
                   type="link"
-                  onPress={(e) => { e.stopPropagation?.(); openBrowserAsync(TERMS_URL); }}
+                  onPress={(e) => { e.stopPropagation?.(); openLegal(TERMS_URL); }}
                 >
                   Felhasználási feltételeket
                 </ThemedText>
@@ -334,7 +339,7 @@ export default function Index() {
                 <ThemedText
                   variant="labelLarge"
                   type="link"
-                  onPress={(e) => { e.stopPropagation?.(); openBrowserAsync(PRIVACY_URL); }}
+                  onPress={(e) => { e.stopPropagation?.(); openLegal(PRIVACY_URL); }}
                 >
                   Adatkezelési tájékoztatót
                 </ThemedText>

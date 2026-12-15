@@ -109,6 +109,8 @@ describe("the login screen", () => {
     });
   };
 
+  // Signing in navigates once, through the <Redirect> the screen renders when the user is in (it
+  // used to call router.replace as well, and the second arrival showed as a page change).
   const signIn = async () => {
     await fireEvent.changeText(inputByLabel("E-mail"), "tag@example.com");
     await fireEvent.changeText(inputByLabel("Jelszó"), "titok");
@@ -129,7 +131,7 @@ describe("the login screen", () => {
     await renderWithProviders(<Login />);
     await signIn();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/chats"));
+    await waitFor(() => expect(screen.getByTestId("redirect")).toHaveTextContent("/chats"));
   });
 
   it("goes on to the address the router took away when it bounced them here", async () => {
@@ -138,14 +140,16 @@ describe("the login screen", () => {
     await renderWithProviders(<Login />);
     await signIn();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/user/abc"));
+    await waitFor(() => expect(screen.getByTestId("redirect")).toHaveTextContent("/user/abc"));
   });
 
-  it("lands on the home page when there was no locked link", async () => {
+  it("lands on the home screen (/me) when there was no locked link", async () => {
     await renderWithProviders(<Login />);
     await signIn();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(screen.getByTestId("redirect")).toHaveTextContent("/me"));
+    // Once, not twice.
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("hands the page to the join wizard too", async () => {
@@ -167,7 +171,7 @@ describe("the login screen", () => {
     const { store } = await renderWithProviders(<Login />);
     await signIn();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/chats"));
+    await waitFor(() => expect(screen.getByTestId("redirect")).toHaveTextContent("/chats"));
     expect(store.getState().app.redirectAfterAuth).toBeNull();
   });
 
@@ -177,6 +181,6 @@ describe("the login screen", () => {
     await renderWithProviders(<Login />);
     await signIn();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(screen.getByTestId("redirect")).toHaveTextContent("/me"));
   });
 });

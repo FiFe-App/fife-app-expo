@@ -70,6 +70,10 @@ export function useLastRoute() {
   // anywhere, this is overwritten by the recorder below.
   const [restoreTarget] = useState(() => lastRoute);
   const [launchedAt] = useState(() => pathname);
+  // A login is not a cold start: whoever signs in has just chosen where to go (the home screen,
+  // or the page that sent them to log in), and the previous session's screen would be one more
+  // page change on top of that. The store is rehydrated by now (this runs under PersistGate).
+  const [signedInAtLaunch] = useState(() => !!uid);
   const restored = useRef(false);
 
   // Restore — only on a start that landed on the app's own entry point. A deep
@@ -81,6 +85,7 @@ export function useLastRoute() {
     restored.current = true;
 
     const target = restoreTarget;
+    if (!signedInAtLaunch) return;
     if (!target?.path || !isFreshEnough(target.at)) return;
     if (launchedAt !== "/") return;
     if (!isRestorablePath(target.path) || target.path === pathname) return;

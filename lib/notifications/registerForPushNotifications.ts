@@ -28,6 +28,30 @@ export async function hasNotificationPermission(): Promise<boolean> {
 }
 
 /**
+ * The user was asked and said no. Never asked ("undetermined") is not a no: the question is still
+ * to come, so a reminder that cannot arrive yet is not worth warning about.
+ */
+export async function notificationPermissionDenied(): Promise<boolean> {
+  if (Platform.OS === "web") return false;
+  const { status } = await Notifications.getPermissionsAsync();
+  return status === "denied";
+}
+
+/** The system's permission dialog is on screen (asked from ensureNotificationPermission). */
+let permissionRequestInFlight = false;
+export const isNotificationPermissionRequestInFlight = () => permissionRequestInFlight;
+
+const grantListeners = new Set<() => void>();
+/**
+ * Called when the user grants the permission through ensureNotificationPermission, so whatever
+ * needed it (the evening reminder) can be armed at once rather than on the next app start.
+ */
+export function onNotificationPermissionGranted(listener: () => void): () => void {
+  grantListeners.add(listener);
+  return () => grantListeners.delete(listener);
+}
+
+/**
  * Ask for the OS notification permission, if it isn't granted already.
  *
  * One grant covers both remote push and locally scheduled notifications
@@ -43,8 +67,15 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 
   if (await hasNotificationPermission()) return true;
 
-  const { status } = await Notifications.requestPermissionsAsync();
-  return status === "granted";
+  permissionRequestInFlight = true;
+  try {
+    const { status } = await Notifications.requestPermissionsAsync();
+    const granted = status === "granted";
+    if (granted) grantListeners.forEach((listener) => listener());
+    return granted;
+  } finally {
+    permissionRequestInFlight = false;
+  }
 }
 
 export async function registerForPushNotificationsAsync(): Promise<string | null> {

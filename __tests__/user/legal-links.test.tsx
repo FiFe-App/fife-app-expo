@@ -64,6 +64,32 @@ describe("the legal documents in the Én settings", () => {
     await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledWith(url));
   });
 
+  it("opens the phone's own browser when the in-app one cannot", async () => {
+    // openBrowserAsync rejects (another browser still on screen, no Custom Tabs browser on the
+    // phone): the tap used to do nothing at all.
+    const { Linking } = jest.requireActual("react-native");
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    (openBrowserAsync as jest.Mock).mockRejectedValueOnce(new Error("Another WebBrowser is already being presented."));
+    await renderWithProviders(<EnSettings />, { store: signedIn() });
+
+    fireEvent.press(await screen.findByText("Adatkezelési tájékoztató"));
+
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(PRIVACY_URL));
+  });
+
+  it("says so when the page cannot be opened at all", async () => {
+    const { Linking } = jest.requireActual("react-native");
+    jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("no browser"));
+    (openBrowserAsync as jest.Mock).mockRejectedValueOnce(new Error("no custom tabs"));
+    const { store } = await renderWithProviders(<EnSettings />, { store: signedIn() });
+
+    fireEvent.press(await screen.findByText("Felhasználási feltételek"));
+
+    await waitFor(() =>
+      expect(store.getState().info.snacks.at(-1)?.title).toBe(`Nem sikerült megnyitni: ${TERMS_URL}`),
+    );
+  });
+
   it("are not on the account's settings, which link to the Én side instead", async () => {
     await renderWithProviders(<BeallitasokTab />, { store: signedIn() });
 

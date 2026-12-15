@@ -132,6 +132,20 @@ describe("useLastRoute", () => {
     await act(async () => {});
   });
 
+  it("leaves a login alone: only a start of a signed-in app is restored", async () => {
+    // Signed out at launch, then signed in: the login already took the user somewhere, and the
+    // previous session's screen would be one more page change on top (seen as /me → /me).
+    const store = createTestStore();
+    store.dispatch(setLastRoute({ path: "/chats", at: minutesAgo(5) }));
+    await renderHookWithProviders(() => useLastRoute(), { store });
+
+    await act(async () => {
+      store.dispatch(login("me"));
+    });
+
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it("leaves a deep link alone", async () => {
     // The app was opened *on* a screen — a shared biznisz, a notification —
     // and that is where the user means to be.

@@ -66,6 +66,9 @@ function HomeHeader({ mode = "biznisz" }: { mode?: SearchMode }) {
   );
 }
 
+/** The notification taps already acted on in this run (see handleResponse in RootContent). */
+const handledNotificationResponses = new Set<string>();
+
 function RootContent() {
   const pathname = usePathname();
   const segments = useSegments();
@@ -240,11 +243,23 @@ function RootContent() {
 
   useEffect(() => {
     const handleResponse = (response: Notifications.NotificationResponse) => {
+      // A tap that opens the app arrives twice (the listener and the "last response" below), and
+      // the last response stays readable for the rest of the run: each one is acted on once, or
+      // the evening reminder's "/me" was opened again on top of the home screen.
+      const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
+      if (handledNotificationResponses.has(key)) return;
+      handledNotificationResponses.add(key);
+      try {
+        Notifications.clearLastNotificationResponse();
+      } catch {
+        // Older native module: the identifier check above is enough.
+      }
       const data = response.notification.request.content.data as Record<string, unknown> | undefined;
       const url = data?.url;
       if (typeof url === "string" && url.length > 0) {
+        // navigate, not push: already there means staying, not a second copy of the same page.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        router.push(url as any);
+        router.navigate(url as any);
       }
     };
 
