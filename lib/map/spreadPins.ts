@@ -12,6 +12,23 @@ export interface PinPoint {
   longitude: number;
 }
 
+/**
+ * The viewport to spread the pins by: its span rounded up to a power of two. The pins then move
+ * only when the zoom crosses a step, not on every little zoom: a marker that is moved while the
+ * map animates can leave its old picture behind (react-native-maps). Rounded up, so the spread
+ * is never tighter than the real zoom needs: the pins are at most twice as far apart, never on
+ * top of one another.
+ */
+export function snapViewport(viewport: MapViewport): MapViewport {
+  if (!(viewport.latitudeDelta > 0)) return viewport;
+  const latitudeDelta = 2 ** Math.ceil(Math.log2(viewport.latitudeDelta));
+  return {
+    ...viewport,
+    latitudeDelta,
+    longitudeDelta: viewport.longitudeDelta * (latitudeDelta / viewport.latitudeDelta),
+  };
+}
+
 /** A guess for before the map has reported itself: a city district on a phone screen. */
 const DEFAULT_VIEWPORT: MapViewport = { latitudeDelta: 0.05, longitudeDelta: 0.05, width: 400, height: 700 };
 

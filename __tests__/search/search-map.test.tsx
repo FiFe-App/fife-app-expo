@@ -55,6 +55,8 @@ jest.mock("@/components/mapView/FiFeMap", () => {
     );
   });
   FiFeMap.displayName = "FiFeMap";
+  // Like Apple Maps: a tap on a pin also reaches the map's onPress.
+  FiFeMap.MAP_REPORTS_MARKER_TAPS = true;
   return FiFeMap;
 });
 
@@ -162,10 +164,11 @@ describe("the search screen: a picked pin", () => {
       expect(screen.queryByTestId(SEARCH_HERE)).toBeNull();
 
       // A tap on the bare map ends the selection: the button is back. (Not the very tap that
-      // picked the pin, which some maps also report as a map press.)
+      // picked the pin, which Apple Maps also reports as a map press — however long the pick
+      // took to render.)
+      jest.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
       await fireEvent.press(screen.getByTestId("map-background"));
       expect(screen.queryByTestId(SEARCH_HERE)).toBeNull();
-      jest.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
       await fireEvent.press(screen.getByTestId("map-background"));
       jest.restoreAllMocks();
       await waitFor(() => expect(screen.getByTestId(SEARCH_HERE)).toBeTruthy());
@@ -339,8 +342,8 @@ describe("the search screen: a picked pin goes to the top centre", () => {
     expect(region.longitude).toBeCloseTo(19.05, 5);
     expect(region.latitude).toBeLessThan(47.5);
     expect(47.5 - region.latitude).toBeCloseTo(region.latitudeDelta * 0.3, 5);
-    // …and comes close to it: the streets around the pin show.
-    expect(region.latitudeDelta).toBeLessThanOrEqual(0.0065);
+    // …and comes closer to it (from the default 0.02), not street-close.
+    expect(region.latitudeDelta).toBeLessThanOrEqual(0.015);
   });
 
   it("does not move the map when the selection ends", async () => {
@@ -348,9 +351,10 @@ describe("the search screen: a picked pin goes to the top centre", () => {
     await fireEvent.press((await screen.findAllByTestId("map-pin"))[0]);
     mockAnimateToRegion.mockClear();
 
-    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
+    // The map's report of the pin's tap, then a tap on the bare map.
     await fireEvent.press(screen.getByTestId("map-background"));
-    jest.restoreAllMocks();
+    await fireEvent.press(screen.getByTestId("map-background"));
+    expect(screen.getByTestId(SEARCH_HERE)).toBeTruthy();
 
     expect(mockAnimateToRegion).not.toHaveBeenCalled();
   });

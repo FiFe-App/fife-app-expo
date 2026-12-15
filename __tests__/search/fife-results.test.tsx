@@ -145,7 +145,8 @@ describe("the fifék of the search screen", () => {
     expect(screen.queryByText("Fife a")).toBeNull();
     expect(screen.queryByText("Fife b")).toBeNull();
 
-    await fireEvent.press(screen.getAllByTestId("map-pin")[0]);
+    // The user's own marker comes first (lowest, under the fifék of its cell).
+    await fireEvent.press(screen.getAllByTestId("map-pin")[1]);
 
     expect(await screen.findByText("Fife a")).toBeTruthy();
     expect(screen.queryByText("Fife b")).toBeNull();

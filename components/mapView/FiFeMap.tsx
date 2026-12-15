@@ -28,6 +28,12 @@ const useAppleMaps =
   Platform.OS === "ios" &&
   (!IOS_HAS_GOOGLE_MAPS || process.env.EXPO_PUBLIC_IOS_MAP_PROVIDER === "apple");
 
+/**
+ * Apple Maps reports a tap on a marker to the map's onPress as well (its tap recogniser lets the
+ * touch through to the map); Google Maps reports it to the marker only.
+ */
+export const MAP_REPORTS_MARKER_TAPS = useAppleMaps;
+
 const FiFeMap = forwardRef<MapView, FiFeMapProps>(
   ({ initialCamera, customMapStyle, children, ...props }, ref) => {
     const theme = useAppTheme();

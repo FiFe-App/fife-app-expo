@@ -1,4 +1,4 @@
-import { spreadPins, type MapViewport } from "@/lib/map/spreadPins";
+import { snapViewport, spreadPins, type MapViewport } from "@/lib/map/spreadPins";
 
 const VIEWPORT: MapViewport = { latitudeDelta: 0.02, longitudeDelta: 0.02, width: 400, height: 800 };
 const PIN = 44;
@@ -53,5 +53,23 @@ describe("spreadPins", () => {
     );
 
     expect(out.get("a")).not.toEqual(out.get("b"));
+  });
+});
+
+describe("snapViewport", () => {
+  const vp = { latitudeDelta: 0.03, longitudeDelta: 0.06, width: 400, height: 700 };
+
+  it("rounds the span up to a power of two, keeping the map's proportions", () => {
+    const snapped = snapViewport(vp);
+    expect(snapped.latitudeDelta).toBe(2 ** Math.ceil(Math.log2(0.03)));
+    expect(snapped.latitudeDelta).toBeGreaterThanOrEqual(vp.latitudeDelta);
+    expect(snapped.latitudeDelta).toBeLessThan(vp.latitudeDelta * 2);
+    expect(snapped.longitudeDelta / snapped.latitudeDelta).toBeCloseTo(2, 10);
+  });
+
+  it("gives the same viewport for a small zoom, so the pins stay where they are", () => {
+    expect(snapViewport({ ...vp, latitudeDelta: 0.031 }).latitudeDelta).toBe(
+      snapViewport(vp).latitudeDelta,
+    );
   });
 });

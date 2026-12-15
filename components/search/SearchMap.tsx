@@ -38,8 +38,8 @@ interface SearchMapProps {
 
 /** Where the picked pin rests: this far down from the top of the map (fraction of its height). */
 const FOCUS_FROM_TOP = 0.2;
-/** How close the map comes to a picked pin (its height in degrees, ~700 m): the streets show. */
-const FOCUS_LATITUDE_DELTA = 0.0065;
+/** How close the map comes to a picked pin (its height in degrees, ~1.7 km): the area round it. */
+const FOCUS_LATITUDE_DELTA = 0.015;
 
 /**
  * THE map of the search screen: one instance for every tab, which only changes its pins. It
@@ -138,16 +138,20 @@ export const SearchMap = ({
         showsPointsOfInterests={false}
         showsUserLocation
       >
-        {children}
+        {/* The home place first and lowest: it is the centre of a ~500 m cell, the very point the
+            fifék of that cell are at, so on top it would take the taps meant for their pins. */}
         {myLocation && (
           <Marker
             coordinate={myLocation.coords}
             style={{ justifyContent: "center", alignItems: "center" }}
             anchor={{ x: 0.5, y: 0.5 }}
+            zIndex={0}
+            tappable={false}
           >
             <MyLocationIcon style={{ width: 20, height: 20 }} />
           </Marker>
         )}
+        {children}
       </FiFeMap>
       <MapOverlay controls={<MapControls located={located} onLocate={locate} onZoom={zoom} />}>
         {card ? (

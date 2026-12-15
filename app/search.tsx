@@ -12,7 +12,8 @@ import BuzinessItem from "@/components/buziness/BuzinessItem";
 import BuzinessResults from "@/components/search/BuzinessResults";
 import NewRequestButton from "@/components/search/NewRequestButton";
 import { BuzinessPin, FIFE_PIN, FifeMarker, PinMarker, RequestPin } from "@/components/search/pins";
-import { spreadPins, type MapViewport } from "@/lib/map/spreadPins";
+import { snapViewport, spreadPins, type MapViewport } from "@/lib/map/spreadPins";
+import { MAP_REPORTS_MARKER_TAPS } from "@/components/mapView/FiFeMap";
 import RequestCard from "@/components/requests/RequestCard";
 import RequestList from "@/components/search/RequestList";
 import SearchFilterModal from "@/components/search/SearchFilterModal";
@@ -299,25 +300,34 @@ export default function SearchScreen() {
   // A tap on a pin picks it. (No `title` on the markers: the map's own callout would open
   // instead of, or over, the quick list item.) The tap must not also reach the bare map, whose
   // press clears the selection.
-  const lastPickAt = useRef(0);
+  // Apple Maps reports a pin's tap to the map as well. Which of the two comes first is not fixed,
+  // and the pick re-renders the whole map in between (a slow device took longer than a fixed
+  // wait), so the map's report of a pin's tap is told apart by the tap, not by the clock: a
+  // pick leaves a mark that the map's next press takes away instead of clearing the pick.
+  const pinTapPending = useRef(0);
   const pick = (id: string | number) => (event?: { stopPropagation?: () => void }) => {
     event?.stopPropagation?.();
-    lastPickAt.current = Date.now();
+    if (MAP_REPORTS_MARKER_TAPS) pinTapPending.current = Date.now();
     setSelectedId(id);
   };
   const clearPick = () => {
-    if (Date.now() - lastPickAt.current > 300) setSelectedId(null);
+    if (Date.now() - pinTapPending.current < 2000) {
+      pinTapPending.current = 0;
+      return;
+    }
+    setSelectedId(null);
   };
 
   // What the map shows, for spreading out the fifék that would cover one another. Kept only when
   // the zoom or the size changes: a pan alone does not move the pins relative to each other.
   const [viewport, setViewport] = useState<MapViewport | null>(null);
-  const onViewportChange = useCallback((next: MapViewport) => {
+  const onViewportChange = useCallback((reported: MapViewport) => {
+    const next = snapViewport(reported);
     setViewport((prev) =>
       prev &&
       prev.width === next.width &&
       prev.height === next.height &&
-      Math.abs(prev.latitudeDelta - next.latitudeDelta) / prev.latitudeDelta < 0.05
+      prev.latitudeDelta === next.latitudeDelta
         ? prev
         : next,
     );
@@ -370,17 +380,22 @@ export default function SearchScreen() {
       const at = (p: (typeof fifePins)[number]) =>
         fifeSpread.get(p.id) ?? { latitude: p.lat, longitude: p.long };
       return {
-        markers: fifePins.map((profile) => (
-          <FifeMarker
-            key={profile.id}
-            profile={profile}
-            coordinate={at(profile)}
-            anchor={{ x: 0.5, y: 0.5 }}
-            zIndex={profile.id === selectedId ? 10 : 1}
-            selected={profile.id === selectedId}
-            onPress={pick(profile.id)}
-          />
-        )),
+        markers: fifePins.map((profile) => {
+          const coordinate = at(profile);
+          return (
+            <FifeMarker
+              // A pin that moves (a new spread) is a new marker: moving one in place can leave its
+              // old picture on the map (react-native-maps), removing one does not.
+              key={`${profile.id}@${coordinate.latitude.toFixed(6)},${coordinate.longitude.toFixed(6)}`}
+              profile={profile}
+              coordinate={coordinate}
+              anchor={{ x: 0.5, y: 0.5 }}
+              zIndex={profile.id === selectedId ? 10 : 1}
+              selected={profile.id === selectedId}
+              onPress={pick(profile.id)}
+            />
+          );
+        }),
         focusOn: selected ? at(selected) : null,
         card: selected ? <UserItem data={selected} /> : undefined,
         loading: fife.loading,
