@@ -11,13 +11,13 @@ import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import BuzinessItem from "@/components/buziness/BuzinessItem";
 import BuzinessResults from "@/components/search/BuzinessResults";
 import NewRequestButton from "@/components/search/NewRequestButton";
-import { BuzinessPin, FIFE_PIN, FifeMarker, PinMarker, RequestPin } from "@/components/search/pins";
-import { snapViewport, spreadPins, type MapViewport } from "@/lib/map/spreadPins";
+import { BuzinessPin, ClusterPin, FIFE_PIN, FifeMarker, PinMarker, RequestPin } from "@/components/search/pins";
+import { layoutPins, snapViewport, type MapViewport, type PinCluster } from "@/lib/map/spreadPins";
 import { MAP_REPORTS_MARKER_TAPS } from "@/components/mapView/FiFeMap";
 import RequestCard from "@/components/requests/RequestCard";
 import RequestList from "@/components/search/RequestList";
 import SearchFilterModal from "@/components/search/SearchFilterModal";
-import SearchMap from "@/components/search/SearchMap";
+import SearchMap, { type ZoomRequest } from "@/components/search/SearchMap";
 import ViewSwitch from "@/components/search/ViewSwitch";
 import UserItem from "@/components/user/UserItem";
 import { UsersList } from "@/components/user/UsersList";
@@ -333,15 +333,30 @@ export default function SearchScreen() {
     );
   }, []);
   const fifePinned = mode === "fife" && pinsFresh ? fife.pinned : EMPTY_PROFILES;
-  const fifeSpread = useMemo(
+  // A few fifék of one spot go round it on a ring; more than that are one cluster with their
+  // count, or the ring would grow as big as the map.
+  const fifeLayout = useMemo(
     () =>
-      spreadPins(
+      layoutPins(
         fifePinned.map((p) => ({ id: p.id, latitude: p.lat, longitude: p.long })),
         viewport,
         FIFE_PIN,
       ),
     [fifePinned, viewport],
   );
+  // A tap on a cluster: the map zooms in on its members, where zooming can part them.
+  const [zoomTo, setZoomTo] = useState<ZoomRequest | null>(null);
+  const pressCluster = (cluster: PinCluster) => (event?: { stopPropagation?: () => void }) => {
+    event?.stopPropagation?.();
+    if (MAP_REPORTS_MARKER_TAPS) pinTapPending.current = Date.now();
+    const { minLatitude, maxLatitude, minLongitude, maxLongitude } = cluster.bounds;
+    // Members on one point (one ~500 m cell) stay one cluster at any zoom: their list instead.
+    if (maxLatitude - minLatitude < 1e-6 && maxLongitude - minLongitude < 1e-6) {
+      setSelectedId(cluster.id);
+      return;
+    }
+    setZoomTo((prev) => ({ ...cluster.bounds, request: (prev?.request ?? 0) + 1 }));
+  };
 
   const mapContent = (() => {
     if (view !== "map") return null;
@@ -376,28 +391,69 @@ export default function SearchScreen() {
     if (mode === "fife") {
       const fifePins = fifePinned;
       const selected = fifePins.find((p) => p.id === selectedId);
-      // Where a pin is drawn: moved off the others of its spot (see spreadPins).
+      const selectedCluster = fifeLayout.clusters.find((c) => c.id === selectedId);
+      const clusterMembers = selectedCluster
+        ? fifePins.filter((p) => selectedCluster.memberIds.includes(p.id))
+        : [];
+      // Where a pin is drawn: moved off the others of its spot (see layoutPins).
       const at = (p: (typeof fifePins)[number]) =>
-        fifeSpread.get(p.id) ?? { latitude: p.lat, longitude: p.long };
+        fifeLayout.positions.get(p.id) ?? { latitude: p.lat, longitude: p.long };
+      const clusterMarkers = fifeLayout.clusters.map((cluster) => (
+        <PinMarker
+          // Like the pins: a cluster that moves or changes is a new marker.
+          key={`${cluster.id}@${cluster.latitude.toFixed(6)},${cluster.longitude.toFixed(6)}`}
+          testID="map-cluster"
+          coordinate={{ latitude: cluster.latitude, longitude: cluster.longitude }}
+          anchor={{ x: 0.5, y: 0.5 }}
+          zIndex={cluster.id === selectedId ? 10 : 2}
+          selected={cluster.id === selectedId}
+          onPress={pressCluster(cluster)}
+        >
+          <ClusterPin count={cluster.memberIds.length} selected={cluster.id === selectedId} />
+        </PinMarker>
+      ));
       return {
-        markers: fifePins.map((profile) => {
-          const coordinate = at(profile);
-          return (
-            <FifeMarker
-              // A pin that moves (a new spread) is a new marker: moving one in place can leave its
-              // old picture on the map (react-native-maps), removing one does not.
-              key={`${profile.id}@${coordinate.latitude.toFixed(6)},${coordinate.longitude.toFixed(6)}`}
-              profile={profile}
-              coordinate={coordinate}
-              anchor={{ x: 0.5, y: 0.5 }}
-              zIndex={profile.id === selectedId ? 10 : 1}
-              selected={profile.id === selectedId}
-              onPress={pick(profile.id)}
-            />
-          );
-        }),
-        focusOn: selected ? at(selected) : null,
-        card: selected ? <UserItem data={selected} /> : undefined,
+        markers: [
+          ...clusterMarkers,
+          ...fifePins.flatMap((profile) => {
+            const coordinate = fifeLayout.positions.get(profile.id);
+            // In a cluster: drawn by the cluster's bubble.
+            if (!coordinate) return [];
+            return [
+              <FifeMarker
+                // A pin that moves (a new spread) is a new marker: moving one in place can leave its
+                // old picture on the map (react-native-maps), removing one does not.
+                key={`${profile.id}@${coordinate.latitude.toFixed(6)},${coordinate.longitude.toFixed(6)}`}
+                profile={profile}
+                coordinate={coordinate}
+                anchor={{ x: 0.5, y: 0.5 }}
+                zIndex={profile.id === selectedId ? 10 : 1}
+                selected={profile.id === selectedId}
+                onPress={pick(profile.id)}
+              />,
+            ];
+          }),
+        ],
+        focusOn: selected
+          ? at(selected)
+          : selectedCluster
+            ? { latitude: selectedCluster.latitude, longitude: selectedCluster.longitude }
+            : null,
+        card: selected ? (
+          <UserItem data={selected} />
+        ) : selectedCluster ? (
+          <View testID="map-cluster-list">
+            <Text
+              variant="labelLarge"
+              style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, color: theme.colors.onSurfaceVariant }}
+            >
+              {clusterMembers.length} fife ezen a környéken
+            </Text>
+            {clusterMembers.map((profile) => (
+              <UserItem key={profile.id} data={profile} />
+            ))}
+          </View>
+        ) : undefined,
         loading: fife.loading,
         searchHere: (area: { latitude: number; longitude: number; radius: number }) => {
           dispatch(
@@ -607,6 +663,7 @@ export default function SearchScreen() {
             card={mapContent.card}
             focusOn={mapContent.focusOn}
             onViewportChange={onViewportChange}
+            zoomTo={zoomTo}
             onSearchHere={mapContent.searchHere}
             searchHereLoading={mapContent.loading}
           >

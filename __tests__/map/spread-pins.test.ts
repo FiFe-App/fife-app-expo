@@ -1,4 +1,4 @@
-import { snapViewport, spreadPins, type MapViewport } from "@/lib/map/spreadPins";
+import { layoutPins, snapViewport, spreadPins, type MapViewport } from "@/lib/map/spreadPins";
 
 const VIEWPORT: MapViewport = { latitudeDelta: 0.02, longitudeDelta: 0.02, width: 400, height: 800 };
 const PIN = 44;
@@ -71,5 +71,54 @@ describe("snapViewport", () => {
     expect(snapViewport({ ...vp, latitudeDelta: 0.031 }).latitudeDelta).toBe(
       snapViewport(vp).latitudeDelta,
     );
+  });
+});
+
+describe("layoutPins", () => {
+  const at = (ids: string[], latitude = 47.5, longitude = 19.05) =>
+    ids.map((id) => ({ id, latitude, longitude }));
+
+  it("keeps a ring for a few pins of one spot", () => {
+    const layout = layoutPins(at(["a", "b", "c", "d", "e", "f"]), VIEWPORT, PIN);
+    expect(layout.clusters).toHaveLength(0);
+    expect(layout.positions.size).toBe(6);
+  });
+
+  it("makes one cluster of more pins than a ring holds, on their spot", () => {
+    const layout = layoutPins(at(["a", "b", "c", "d", "e", "f", "g"]), VIEWPORT, PIN);
+    expect(layout.positions.size).toBe(0);
+    expect(layout.clusters).toHaveLength(1);
+    const [cluster] = layout.clusters;
+    expect(cluster.memberIds).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
+    expect(cluster.latitude).toBeCloseTo(47.5, 9);
+    expect(cluster.longitude).toBeCloseTo(19.05, 9);
+    // One point: zooming would not part them.
+    expect(cluster.bounds.maxLatitude - cluster.bounds.minLatitude).toBe(0);
+  });
+
+  it("clusters only the crowded spot, and leaves the pins elsewhere alone", () => {
+    const layout = layoutPins(
+      [...at(["a", "b", "c", "d", "e", "f", "g", "h"]), { id: "z", latitude: 47.51, longitude: 19.06 }],
+      VIEWPORT,
+      PIN,
+    );
+    expect(layout.clusters).toHaveLength(1);
+    expect(layout.positions.get("z")).toEqual({ latitude: 47.51, longitude: 19.06 });
+  });
+
+  it("gives a cluster of nearby spots their real span, for the map to zoom in on", () => {
+    const zoomedOut = { ...VIEWPORT, latitudeDelta: 0.5, longitudeDelta: 0.5 };
+    const layout = layoutPins(
+      [...at(["a", "b", "c", "d"]), ...at(["e", "f", "g", "h"], 47.505, 19.055)],
+      zoomedOut,
+      PIN,
+    );
+    expect(layout.clusters).toHaveLength(1);
+    expect(layout.clusters[0].bounds).toEqual({
+      minLatitude: 47.5,
+      maxLatitude: 47.505,
+      minLongitude: 19.05,
+      maxLongitude: 19.055,
+    });
   });
 });
