@@ -35,7 +35,7 @@ export default function MeScreen() {
       dispatch(
         setOptions([
           {
-            icon: openIcon,
+            icon: "help",
             onPress: () => dispatch(setInAppMessageVisible(true)),
             title: "Visszajelzés",
           },
@@ -44,7 +44,7 @@ export default function MeScreen() {
       return () => {
         dispatch(clearOptions());
       };
-    }, [dispatch, openIcon]),
+    }, [dispatch]),
   );
 
   if (!uid) return null;

@@ -59,8 +59,9 @@ import { ThemedView } from "../ThemedView";
 const accordionHeaderStyle = { backgroundColor: "transparent", paddingHorizontal: Spacing.md };
 const accordionContentStyle = {
   gap: Spacing.lg,
-  paddingLeft: Spacing.sm,
-  paddingRight: Spacing.sm,
+  paddingLeft: Spacing.md,
+  paddingTop: Spacing.sm,
+  paddingRight: Spacing.md,
   paddingBottom: Spacing.md,
 };
 
