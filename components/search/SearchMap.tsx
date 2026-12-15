@@ -34,7 +34,23 @@ interface SearchMapProps {
   focusOn?: { latitude: number; longitude: number } | null;
   /** What the map shows and how big it is, after each move: pins are spread out by it. */
   onViewportChange?: (viewport: MapViewport) => void;
+  /**
+   * An area to show whole (a cluster's members): the map zooms in on it. A new `request` number
+   * asks again, also for the same area.
+   */
+  zoomTo?: ZoomRequest | null;
 }
+
+export interface ZoomRequest {
+  request: number;
+  minLatitude: number;
+  maxLatitude: number;
+  minLongitude: number;
+  maxLongitude: number;
+}
+
+/** The closest a zoom on an area goes (~330 m tall): cells of a few hundred metres stay apart. */
+const ZOOM_TO_MIN_LATITUDE_DELTA = 0.003;
 
 /** Where the picked pin rests: this far down from the top of the map (fraction of its height). */
 const FOCUS_FROM_TOP = 0.2;
@@ -54,6 +70,7 @@ export const SearchMap = ({
   searchHereLoading,
   focusOn,
   onViewportChange,
+  zoomTo,
 }: SearchMapProps) => {
   const theme = useAppTheme();
   // On the Mi side the "search here" button is the butter highlight of the screen.
@@ -97,6 +114,27 @@ export const SearchMap = ({
     // animateTo only touches refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusLatitude, focusLongitude]);
+
+  // A cluster's area, shown whole with a margin, in the map's own proportions.
+  const zoomRequest = zoomTo?.request;
+  useEffect(() => {
+    if (!zoomTo) return;
+    const region = regionRef.current;
+    const ratio = region ? region.longitudeDelta / region.latitudeDelta : 1;
+    const latitudeDelta = Math.max(
+      (zoomTo.maxLatitude - zoomTo.minLatitude) * 2.5,
+      ((zoomTo.maxLongitude - zoomTo.minLongitude) * 2.5) / ratio,
+      ZOOM_TO_MIN_LATITUDE_DELTA,
+    );
+    animateTo({
+      latitude: (zoomTo.minLatitude + zoomTo.maxLatitude) / 2,
+      longitude: (zoomTo.minLongitude + zoomTo.maxLongitude) / 2,
+      latitudeDelta,
+      longitudeDelta: latitudeDelta * ratio,
+    });
+    // Only a new request zooms; animateTo only touches refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomRequest]);
 
   const locate = async () => {
     const coords = await findMe();

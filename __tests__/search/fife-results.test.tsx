@@ -173,6 +173,28 @@ describe("the fifék of the search screen", () => {
     expect(new Set(fifePlaces).size).toBe(3);
   });
 
+  it("draws many fifék of one spot as one bubble with their count, and lists them on a tap", async () => {
+    const store = loggedIn();
+    store.dispatch(setLocation({ latitude: 47.5, longitude: 19.05, radius: 500 }));
+    const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+    supabase.rpc.mockResolvedValue({
+      data: ids.map((id) => nearby(id, 47.51, 19.06)),
+      error: null,
+    });
+
+    store.dispatch(storeSearchView("map"));
+    await renderFife("", store);
+
+    // The user's own marker and one bubble: no ring of eight pictures.
+    expect(await screen.findByText("8")).toBeTruthy();
+    expect(screen.getAllByTestId("map-pin")).toHaveLength(2);
+
+    await fireEvent.press(screen.getByText("8"));
+
+    expect(await screen.findByText("8 fife ezen a környéken")).toBeTruthy();
+    for (const id of ids) expect(screen.getByText(`Fife ${id}`)).toBeTruthy();
+  });
+
   it("asks for a page of the fifék big enough for a map", async () => {
     const store = loggedIn();
     store.dispatch(setLocation({ latitude: 47.5, longitude: 19.05, radius: 500 }));

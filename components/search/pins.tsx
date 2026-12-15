@@ -9,7 +9,7 @@ import { Image } from "expo-image";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { Marker, type MapMarkerProps } from "../mapView/mapView";
-import { Icon } from "react-native-paper";
+import { Icon, Text } from "react-native-paper";
 
 /** The size of a fife pin (its picture), also what spreadPins keeps them apart by. */
 export const FIFE_PIN = 44;
@@ -147,6 +147,42 @@ export const FifeMarker = ({
     <PinMarker {...props} selected={selected} settled={settled}>
       <FifePin profile={profile} selected={selected} onSettled={onSettled} />
     </PinMarker>
+  );
+};
+
+/** The size of a cluster bubble: a little bigger than a fife pin, so it reads as many. */
+export const CLUSTER_PIN = 48;
+
+/**
+ * Many fifék in one spot, too many for a ring: one bubble with how many they are. In the pin's
+ * colours, its contour in another colour when picked, like the pins.
+ */
+export const ClusterPin = ({ count, selected }: { count: number; selected: boolean }) => {
+  const theme = useAppTheme();
+  const pinColors = usePinColors();
+  return (
+    <View
+      style={{
+        width: CLUSTER_PIN,
+        height: CLUSTER_PIN,
+        borderRadius: BorderRadius.full,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: PIN_BORDER,
+        borderColor: selected
+          ? (pinColors.ringSelected ?? pinColors.fg)
+          : (pinColors.ring ?? theme.colors.background),
+        backgroundColor: pinColors.bg,
+      }}
+    >
+      <Text
+        variant="labelLarge"
+        style={{ color: pinColors.fg, fontFamily: "RedHatText-Bold" }}
+        numberOfLines={1}
+      >
+        {count > 99 ? "99+" : count}
+      </Text>
+    </View>
   );
 };
 

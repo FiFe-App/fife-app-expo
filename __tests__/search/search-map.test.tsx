@@ -346,6 +346,29 @@ describe("the search screen: a picked pin goes to the top centre", () => {
     expect(region.latitudeDelta).toBeLessThanOrEqual(0.015);
   });
 
+  it("zooms in on a cluster of nearby fifék instead of picking it", async () => {
+    // Eight fifék in two cells close enough to be one bubble at this zoom.
+    const fifeAt = (i: number, lat: number) => ({ ...fifeRow, id: `u${i}`, full_name: `F ${i}`, lat });
+    supabase.rpc.mockImplementation(async () => ({
+      data: [0, 1, 2, 3].map((i) => fifeAt(i, 47.5)).concat([4, 5, 6, 7].map((i) => fifeAt(i, 47.502))),
+      error: null,
+    }));
+    __setLocalSearchParams({ mode: "fife" });
+    await renderWithProviders(<SearchScreen />, { store: mapStore() });
+    const bubble = await screen.findByText("8");
+    mockAnimateToRegion.mockClear();
+
+    await fireEvent.press(bubble);
+
+    expect(mockAnimateToRegion).toHaveBeenCalledTimes(1);
+    const region = mockAnimateToRegion.mock.calls[0][0];
+    expect(region.latitude).toBeCloseTo(47.501, 6);
+    expect(region.latitudeDelta).toBeGreaterThanOrEqual(0.003);
+    expect(region.latitudeDelta).toBeLessThan(0.05);
+    // Not a pick: "Keress ezen a környéken" stays.
+    expect(screen.getByTestId(SEARCH_HERE)).toBeTruthy();
+  });
+
   it("does not move the map when the selection ends", async () => {
     await renderWithProviders(<SearchScreen />, { store: mapStore() });
     await fireEvent.press((await screen.findAllByTestId("map-pin"))[0]);
