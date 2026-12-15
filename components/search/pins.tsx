@@ -135,17 +135,49 @@ export const PinMarker = ({
   return <Marker {...props} tracksViewChanges={!settled || caughtUp !== selected} />;
 };
 
-/** The marker of a fife: tracks its view until the picture has come. */
+/**
+ * The marker of a fife: tracks its view until the picture has come. It does not change when it
+ * is picked (SelectionRingMarker marks that): a redraw of the picture after the pick, while the
+ * map zooms and the picture reloads, was caught only now and then, and the pick hardly showed.
+ */
 export const FifeMarker = ({
   profile,
-  selected,
   ...props
-}: MapMarkerProps & { profile: NearestProfile; selected: boolean }) => {
+}: MapMarkerProps & { profile: NearestProfile }) => {
   const [settled, setSettled] = useState(false);
   const onSettled = useCallback(() => setSettled(true), []);
   return (
-    <PinMarker {...props} selected={selected} settled={settled}>
-      <FifePin profile={profile} selected={selected} onSettled={onSettled} />
+    <PinMarker {...props} selected={false} settled={settled}>
+      <FifePin profile={profile} selected={false} onSettled={onSettled} />
+    </PinMarker>
+  );
+};
+
+/** How far the ring of a picked pin stands off the pin, and how thick it is. */
+const RING_GAP = 3;
+const RING_WIDTH = 3;
+
+/**
+ * The mark of the picked fife (or cluster): a ring round its pin, a marker of its own. It is new
+ * on every pick, so the map draws it the moment it comes, with nothing to load, instead of having
+ * to catch a change in the pin's own picture.
+ */
+export const SelectionRingMarker = ({ size, ...props }: MapMarkerProps & { size: number }) => {
+  const pinColors = usePinColors();
+  const outer = size + 2 * (RING_GAP + RING_WIDTH);
+  return (
+    <PinMarker {...props} selected anchor={{ x: 0.5, y: 0.5 }} zIndex={11}>
+      <View
+        testID="map-selection-ring"
+        pointerEvents="none"
+        style={{
+          width: outer,
+          height: outer,
+          borderRadius: BorderRadius.full,
+          borderWidth: RING_WIDTH,
+          borderColor: pinColors.ringSelected ?? pinColors.bg,
+        }}
+      />
     </PinMarker>
   );
 };

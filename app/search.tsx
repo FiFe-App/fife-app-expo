@@ -11,7 +11,16 @@ import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import BuzinessItem from "@/components/buziness/BuzinessItem";
 import BuzinessResults from "@/components/search/BuzinessResults";
 import NewRequestButton from "@/components/search/NewRequestButton";
-import { BuzinessPin, ClusterPin, FIFE_PIN, FifeMarker, PinMarker, RequestPin } from "@/components/search/pins";
+import {
+  BuzinessPin,
+  CLUSTER_PIN,
+  ClusterPin,
+  FIFE_PIN,
+  FifeMarker,
+  PinMarker,
+  RequestPin,
+  SelectionRingMarker,
+} from "@/components/search/pins";
 import { layoutPins, snapViewport, type MapViewport, type PinCluster } from "@/lib/map/spreadPins";
 import { MAP_REPORTS_MARKER_TAPS } from "@/components/mapView/FiFeMap";
 import RequestCard from "@/components/requests/RequestCard";
@@ -406,12 +415,28 @@ export default function SearchScreen() {
           coordinate={{ latitude: cluster.latitude, longitude: cluster.longitude }}
           anchor={{ x: 0.5, y: 0.5 }}
           zIndex={cluster.id === selectedId ? 10 : 2}
-          selected={cluster.id === selectedId}
+          selected={false}
           onPress={pressCluster(cluster)}
         >
-          <ClusterPin count={cluster.memberIds.length} selected={cluster.id === selectedId} />
+          <ClusterPin count={cluster.memberIds.length} selected={false} />
         </PinMarker>
       ));
+      // The pick is marked by a ring of its own round the pin or bubble (see SelectionRingMarker).
+      const selectedSpot = selected
+        ? fifeLayout.positions.get(selected.id)
+        : selectedCluster
+          ? { latitude: selectedCluster.latitude, longitude: selectedCluster.longitude }
+          : undefined;
+      const selectionRing =
+        selectedSpot && selectedId != null ? (
+          <SelectionRingMarker
+            key={`ring:${selectedId}@${selectedSpot.latitude.toFixed(6)},${selectedSpot.longitude.toFixed(6)}`}
+            coordinate={selectedSpot}
+            size={selected ? FIFE_PIN : CLUSTER_PIN}
+            // A tap on the ring is a tap on its pin: the pick stays.
+            onPress={pick(selectedId)}
+          />
+        ) : null;
       return {
         markers: [
           ...clusterMarkers,
@@ -428,11 +453,11 @@ export default function SearchScreen() {
                 coordinate={coordinate}
                 anchor={{ x: 0.5, y: 0.5 }}
                 zIndex={profile.id === selectedId ? 10 : 1}
-                selected={profile.id === selectedId}
                 onPress={pick(profile.id)}
               />,
             ];
           }),
+          ...(selectionRing ? [selectionRing] : []),
         ],
         focusOn: selected
           ? at(selected)

@@ -150,6 +150,8 @@ describe("the fifék of the search screen", () => {
 
     expect(await screen.findByText("Fife a")).toBeTruthy();
     expect(screen.queryByText("Fife b")).toBeNull();
+    // The pick is marked on the map too: a ring of its own round the pin.
+    expect(screen.getByTestId("map-selection-ring")).toBeTruthy();
   });
 
   it("spreads out the fifék of one neighbourhood instead of stacking their pictures", async () => {
