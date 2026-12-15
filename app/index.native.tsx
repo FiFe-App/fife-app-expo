@@ -81,8 +81,6 @@ const styles = StyleSheet.create({
     flex: 1,
     zIndex:10,
     paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.xxxl,
-    paddingBottom: Spacing.xxl,
   },
   logoContainer: {
     paddingTop: Spacing.xxxl,

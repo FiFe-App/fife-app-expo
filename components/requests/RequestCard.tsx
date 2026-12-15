@@ -150,14 +150,6 @@ const RequestCard = memo(
           </View>
         )}
 
-        {data.tags?.length > 0 && (
-          <View style={styles.tags}>
-            {data.tags.map((tag) => (
-              <CategoryChip key={tag}>{tag}</CategoryChip>
-            ))}
-          </View>
-        )}
-
         <View style={styles.footer}>
           <MetaStat icon="comment-outline">
             {data.comment_count > 0 ? `${data.comment_count} hozzászólás` : "Hozzászólok"}
