@@ -91,6 +91,9 @@ export default {
         "iosGoogleMapsApiKey": process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
       }
     ],
+    // The system navigation bar takes the app's colour under it and its buttons follow the app's
+    // light/dark choice (app/_layout.tsx): no grey contrast scrim of Android's own over it.
+    ["expo-navigation-bar", { enforceContrast: false }],
     [
       "expo-notifications",
       {
