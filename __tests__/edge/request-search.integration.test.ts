@@ -65,7 +65,7 @@ describe("request-search: literal search and interests", () => {
     expect(rows).toEqual([]);
   });
 
-  it("puts the requests that fit my interests first in the for_me slice", async () => {
+  it("keeps only the requests that fit my interests in the for_me slice", async () => {
     const { rows } = await search(reader.accessToken, {
       query: "",
       scope: "for_me",
@@ -74,10 +74,37 @@ describe("request-search: literal search and interests", () => {
     });
 
     const ours = rows.filter((r) => r.title.startsWith(TEST_MARKER));
-    expect(ours[0]).toMatchObject({
-      title: `${TEST_MARKER}Fúrógépet kölcsönkérnék`,
-      is_interest_match: true,
+    expect(ours).toEqual([
+      expect.objectContaining({
+        title: `${TEST_MARKER}Fúrógépet kölcsönkérnék`,
+        is_interest_match: true,
+      }),
+    ]);
+  });
+
+  it("returns nothing for_me to someone with neither interests nor bizniszek", async () => {
+    const { rows } = await search(reader.accessToken, {
+      query: "",
+      scope: "for_me",
+      take: 100,
+      interests: [],
     });
+
+    expect(rows.filter((r) => r.title.startsWith(TEST_MARKER))).toEqual([]);
+  });
+
+  it("still lists every open request in the all slice", async () => {
+    const { rows } = await search(reader.accessToken, {
+      query: "",
+      scope: "all",
+      take: 100,
+      interests: ["fúrógép"],
+    });
+
+    const titles = rows.map((r) => r.title).filter((t) => t.startsWith(TEST_MARKER));
+    expect(titles).toEqual(
+      expect.arrayContaining([`${TEST_MARKER}Kertészt keresek`, `${TEST_MARKER}Fúrógépet kölcsönkérnék`]),
+    );
   });
 
   it("does not show a blocked author's requests", async () => {

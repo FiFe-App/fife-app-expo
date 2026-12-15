@@ -337,7 +337,7 @@ describe("the search screen: Új kérés", () => {
     supabase.rpc.mockResolvedValue({ data: [], error: null });
     await renderWithProviders(<SearchScreen />, { store: createTestStore() });
 
-    await waitFor(() => expect(screen.getByText(/Most nincs a környékeden/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("requests-for-me-empty")).toBeTruthy());
     expect(screen.getAllByTestId("search-new-request")).toHaveLength(1);
   });
 

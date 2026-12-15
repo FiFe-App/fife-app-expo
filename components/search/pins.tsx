@@ -23,7 +23,7 @@ const usePinColors = () => {
   const theme = useAppTheme();
   const mode = useAppMode();
   if (mode !== "mi") {
-    return { bg: theme.colors.primary, fg: theme.colors.onPrimary, ring: null, ringSelected: null };
+    return { bg: theme.colors.primary, fg: theme.colors.onPrimary, ring: theme.colors.nature, ringSelected: theme.colors.nature };
   }
   const tokens = modeTokens.mi[theme.dark ? "dark" : "light"];
   return { bg: tokens.pin, fg: tokens.onPin, ring: tokens.pinRing, ringSelected: tokens.pinRingSelected };
@@ -90,10 +90,9 @@ export const FifePin = ({
         width: FIFE_PIN,
         height: FIFE_PIN,
         borderRadius: BorderRadius.full,
-        borderWidth: PIN_BORDER,
-        borderColor: selected
-          ? (pinColors.ringSelected ?? pinColors.bg)
-          : (pinColors.ring ?? theme.colors.background),
+        borderWidth: selected ? PIN_BORDER : 0,
+        borderColor: theme.colors.primary,
+          //: (pinColors.ring ?? theme.colors.background),
         overflow: "hidden",
         backgroundColor: theme.colors.surfaceVariant,
       }}

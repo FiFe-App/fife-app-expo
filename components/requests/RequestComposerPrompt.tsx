@@ -68,7 +68,7 @@ export const RequestComposerPrompt = () => {
           {draftTitle ? `Piszkozat: ${draftTitle}` : "Kell valamiben segítség?"}
         </Text>
         <Icon
-          source={draftTitle ? "pencil-outline" : "hand-heart-outline"}
+          source={draftTitle ? "pencil-outline" : "plus-circle"}
           size={20}
           color={theme.colors.primary}
         />
