@@ -443,17 +443,19 @@ export default function SearchScreen() {
       >
         {MODES.map((m) => {
           const selected = mode === m.key;
+          const labelColor = selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant;
           return (
             <Chip
               key={m.key}
               testID={`search-mode-${m.key}`}
-              icon={m.icon}
+              // Drawn by us: the Chip colours its icon on its own, not in the label's colour.
+              icon={({ size }) => <Icon source={m.icon} size={size} color={labelColor} />}
               selected={selected}
               showSelectedCheck={false}
               mode={"outlined"}
               onPress={() => openMode(m.key)}
               accessibilityState={{ selected }}
-              selectedColor={selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant}
+              selectedColor={labelColor}
               // The active chip is filled with the side's container colour and its border is the
               // same colour (no outline in another hue); the others are a dashed neutral line.
               style={{
@@ -463,7 +465,7 @@ export default function SearchScreen() {
                 borderRadius: BorderRadius.full
               }}
               textStyle={{
-                color: selected ? theme.colors.onSecondaryContainer : theme.colors.onSurfaceVariant,
+                color: labelColor,
                 fontFamily: selected ? "RedHatText-Bold" : "RedHatText",
               }}
             >
