@@ -13,13 +13,16 @@ import { Icon } from "react-native-paper";
 
 const FIFE_PIN = 44;
 
-/** The colour of a pin: the rose of the Mi side, the app's primary pair on the Én side. */
+/**
+ * The colour of a pin: the butter of the Mi side in a rose contour, the app's primary pair on the
+ * Én side (no contour of its own: a picked pin is ringed in its own colour there).
+ */
 const usePinColors = () => {
   const theme = useAppTheme();
   const mode = useAppMode();
-  if (mode !== "mi") return { bg: theme.colors.primary, fg: theme.colors.onPrimary };
+  if (mode !== "mi") return { bg: theme.colors.primary, fg: theme.colors.onPrimary, ring: null };
   const tokens = modeTokens.mi[theme.dark ? "dark" : "light"];
-  return { bg: tokens.pin, fg: tokens.onPin };
+  return { bg: tokens.pin, fg: tokens.onPin, ring: tokens.pinRing };
 };
 
 /** A biznisz on the map: the app's marker, bigger when picked. */
@@ -81,7 +84,7 @@ export const FifePin = ({
         height: FIFE_PIN,
         borderRadius: BorderRadius.full,
         borderWidth: selected ? 4 : 2,
-        borderColor: selected ? pinColors.bg : theme.colors.background,
+        borderColor: pinColors.ring ?? (selected ? pinColors.bg : theme.colors.background),
         overflow: "hidden",
         backgroundColor: theme.colors.surfaceVariant,
         transform: [{ scale: selected ? 1.2 : 1 }],
@@ -152,7 +155,7 @@ export const RequestPin = ({ selected, solved }: { selected: boolean; solved: bo
         alignItems: "center",
         justifyContent: "center",
         borderWidth: selected ? 4 : 2,
-        borderColor: selected ? pinColors.fg : theme.colors.background,
+        borderColor: pinColors.ring ?? (selected ? pinColors.fg : theme.colors.background),
         backgroundColor: solved ? theme.colors.nature : pinColors.bg,
         transform: [{ scale: selected ? 1.25 : 1 }],
       }}

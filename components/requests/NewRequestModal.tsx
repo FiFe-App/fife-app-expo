@@ -1,4 +1,7 @@
 import { useAppTheme } from "@/assets/theme";
+import { useAppMode } from "@/lib/mode/appMode";
+import { useTitleTagSuggestions } from "@/hooks/useTitleTagSuggestions";
+import Stitch from "@/components/Stitch";
 import NewMarkerIcon from "@/assets/images/newMarkerIcon";
 import MapSelector from "@/components/MapSelector/MapSelector";
 import containerStyle from "@/components/styles";
@@ -25,6 +28,7 @@ import { router } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import {
+  Chip,
   HelperText,
   Divider,
   Icon,
@@ -72,6 +76,9 @@ async function limitMessage(error: unknown): Promise<string | null> {
   }
 }
 
+/** Same key as public.normalize_tag on the server (and TagInput): lowercase, single spaces. */
+const normalizeTag = (tag: string) => tag.toLowerCase().replace(/\s+/g, " ").trim();
+
 /**
  * The form. One input is enough to ask something; everything else sits in a collapsed
  * accordion. Mounted only while the sheet is open, so every opening starts from a clean form.
@@ -118,11 +125,23 @@ const NewRequestForm = ({
     Math.min(titleLines, TITLE_MAX_LINES) * titleLineHeight + TITLE_VERTICAL_PADDING;
 
   const trimmedTitle = title.trim();
+  // The accent of the side the form is opened on (rose on Mi, coral on Én), as in the tab bar.
+  const accent = useAppMode() === "mi" ? theme.colors.tertiary : theme.colors.secondary;
+  // The keywords of businesses that go with the title: a request reaches the businesses whose
+  // keywords it shares, so these are offered first, one tap each.
+  const titleTags = useTitleTagSuggestions(trimmedTitle);
+  const hasTag = (name: string) => tags.some((t) => normalizeTag(t) === normalizeTag(name));
+  const toggleTag = (name: string) =>
+    setTags((prev) =>
+      prev.some((t) => normalizeTag(t) === normalizeTag(name))
+        ? prev.filter((t) => normalizeTag(t) !== normalizeTag(name))
+        : [...prev, name].slice(0, REQUEST_LIMITS.tagsMax),
+    );
   const canSubmit = trimmedTitle.length >= REQUEST_LIMITS.titleMin && !saving;
   const selectedLocation = circle?.location ?? myLocation?.coords;
   // What is filled in stays visible while an accordion is folded.
   const targetingSummary = [
-    tags.length > 0 && `${tags.length} kulcsszó`,
+    tags.length > 0 && tags.join(", "),
     circle && "hely",
   ]
     .filter(Boolean)
@@ -269,11 +288,59 @@ const NewRequestForm = ({
       {/* Two folded accordions, each as wide as the dialog: who should see the request
           (keywords and place), and what else to tell about it (text and pictures). */}
       <Surface elevation={1} style={{ borderRadius: BorderRadius.lg, overflow: "hidden" }}>
+        {titleTags.length > 0 && (
+          <>
+            <View
+              testID="request-title-tags"
+              style={{ padding: Spacing.md, paddingBottom: Spacing.sm, gap: Spacing.sm }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm }}>
+                <Icon source="storefront-outline" size={20} color={accent} />
+                <ThemedText type="bold" style={{ flexShrink: 1 }}>
+                  Ilyen bizniszek tudnak segíteni
+                </ThemedText>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs }}>
+                {titleTags.map((s) => {
+                  const on = hasTag(s.name);
+                  return (
+                    <Chip
+                      key={s.name}
+                      testID={`request-title-tag-${s.name}`}
+                      compact
+                      icon={on ? "check" : "plus"}
+                      selected={on}
+                      showSelectedOverlay={false}
+                      onPress={() => toggleTag(s.name)}
+                      accessibilityLabel={`${s.name}, ${s.usage_count} biznisz`}
+                      style={{
+                        backgroundColor: on ? theme.colors.secondaryContainer : "transparent",
+                        borderWidth: 1,
+                        borderStyle: on ? "solid" : "dashed",
+                        borderColor: on ? theme.colors.secondaryContainer : theme.colors.outline,
+                      }}
+                      textStyle={{
+                        color: on ? theme.colors.onSecondaryContainer : theme.colors.onSurface,
+                      }}
+                    >
+                      {`${s.name} · ${s.usage_count}`}
+                    </Chip>
+                  );
+                })}
+              </View>
+              <ThemedText variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                Koppints egy kulcsszóra: a kérésed eljut a bizniszekhez, amelyeknek ez a kulcsszavuk.
+                A szám: hány ilyen biznisz van.
+              </ThemedText>
+            </View>
+            <Divider />
+          </>
+        )}
         <List.Accordion
           testID="request-targeting"
           title="Kiknek szeretnél üzenni?"
           description={targetingSummary || "Kulcsszavak és hely: kihez jusson el"}
-          left={(props) => <List.Icon {...props} icon="target" />}
+          left={(props) => <List.Icon {...props} color={accent} icon="target" />}
           style={accordionHeaderStyle}
           titleStyle={{ fontFamily: "RedHatText-Bold" }}
         >
@@ -287,7 +354,7 @@ const NewRequestForm = ({
                 suggest
               />
               <HelperText type="info" visible style={{ paddingLeft: 0 }}>
-                Ezek alapján találnak rád azok, akik tudnak segíteni.
+                A kérésed azok a bizniszek látják elsőként, amelyeknek ezek közül van kulcsszava.
               </HelperText>
             </View>
 
@@ -335,7 +402,7 @@ const NewRequestForm = ({
           testID="request-details"
           title="További infók"
           description={detailsSummary || "Leírás és képek"}
-          left={(props) => <List.Icon {...props} icon="text-box-plus-outline" />}
+          left={(props) => <List.Icon {...props} color={accent} icon="text-box-plus-outline" />}
           style={accordionHeaderStyle}
           titleStyle={{ fontFamily: "RedHatText-Bold" }}
         >
@@ -392,13 +459,14 @@ const NewRequestForm = ({
                       justifyContent: "center",
                     }}
                   >
-                    <Icon source="image-plus" size={26} color={theme.colors.primary} />
+                    <Icon source="image-plus" size={26} color={accent} />
                   </TouchableRipple>
                 )}
               </View>
             </View>
           </View>
         </List.Accordion>
+        <Stitch />
       </Surface>
 
       <Button

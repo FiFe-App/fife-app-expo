@@ -234,6 +234,50 @@ describe("NewRequestModal", () => {
   });
 });
 
+describe("NewRequestModal: keywords from the businesses", () => {
+  it("offers the keywords of businesses that go with the title, and sends the picked ones", async () => {
+    respondWithCreated(78);
+    supabase.rpc.mockImplementation((name?: string, args?: Record<string, unknown>) =>
+      Promise.resolve(
+        name === "search_tags" && "kertészet".startsWith(String(args?.p_prefix))
+          ? { data: [{ name: "kertészet", usage_count: 12 }], error: null }
+          : { data: [], error: null },
+      ),
+    );
+    const store = signedIn();
+    store.dispatch(openRequestComposer("Kertészt keresek"));
+    await renderWithProviders(<NewRequestModal />, { store });
+
+    const chip = await screen.findByTestId("request-title-tag-kertészet", {}, { timeout: 2000 });
+    expect(screen.getByText("kertészet · 12")).toBeTruthy();
+    // "keresek" asks for help, it is not what the help is about.
+    expect(supabase.rpc).not.toHaveBeenCalledWith("search_tags", expect.objectContaining({ p_prefix: "kere" }));
+
+    await fireEvent.press(chip);
+    // The folded accordion says which keywords are picked.
+    expect(screen.getByText("kertészet")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("request-submit"));
+
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith("create-request", {
+        body: expect.objectContaining({ tags: ["kertészet"] }),
+      }),
+    );
+  });
+
+  it("shows nothing when no business has a keyword like the title's words", async () => {
+    supabase.rpc.mockResolvedValue({ data: [], error: null });
+    const store = signedIn();
+    store.dispatch(openRequestComposer("Fűnyírás"));
+    await renderWithProviders(<NewRequestModal />, { store });
+
+    await waitFor(() => expect(supabase.rpc).toHaveBeenCalledWith("search_tags", expect.anything()), {
+      timeout: 2000,
+    });
+    expect(screen.queryByTestId("request-title-tags")).toBeNull();
+  });
+});
+
 describe("NewRequestModal: the height of the title", () => {
   const LINE = lightTheme.fonts.bodyLarge.lineHeight ?? 24;
   const heightOf = () =>
