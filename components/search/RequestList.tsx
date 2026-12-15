@@ -98,7 +98,7 @@ export const RequestList = ({
       }
     />
     <View style={{position:"absolute",right:Spacing.md,bottom:MODE_SWITCH_CLEARANCE+Spacing.md}}>
-      <NewRequestBugtton text={typed} testID="search-new-request" />
+      <NewRequestButton text={typed} testID="search-new-request" />
     </View>
     </>
   );

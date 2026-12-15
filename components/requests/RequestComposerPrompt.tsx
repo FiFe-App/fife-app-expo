@@ -18,6 +18,8 @@ export const RequestComposerPrompt = () => {
   const dispatch = useDispatch();
   const uid = useSelector((state: RootState) => state.user.uid);
   const avatarUrl = useSelector((state: RootState) => state.user.userData?.avatar_url);
+  // An unsent request waits in the modal: the prompt says so, the way a chat shows its draft.
+  const draftTitle = useSelector((state: RootState) => state.app.requestDraft?.title?.trim());
 
   if (!uid) return null;
 
@@ -40,7 +42,7 @@ export const RequestComposerPrompt = () => {
       <Pressable
         testID="request-composer-prompt"
         accessibilityRole="button"
-        accessibilityLabel="Új kérés írása"
+        accessibilityLabel={draftTitle ? "Félbehagyott kérés folytatása" : "Új kérés írása"}
         onPress={() => dispatch(openRequestComposer())}
         style={{
           flex: 1,
@@ -57,11 +59,19 @@ export const RequestComposerPrompt = () => {
       >
         <Text
           numberOfLines={1}
-          style={{ flex: 1, color: theme.colors.onSurfaceVariant, fontFamily: "RedHatText" }}
+          style={{
+            flex: 1,
+            color: draftTitle ? theme.colors.onSurface : theme.colors.onSurfaceVariant,
+            fontFamily: "RedHatText",
+          }}
         >
-          Kell valamiben segítség?
+          {draftTitle ? `Piszkozat: ${draftTitle}` : "Kell valamiben segítség?"}
         </Text>
-        <Icon source="hand-heart-outline" size={20} color={theme.colors.primary} />
+        <Icon
+          source={draftTitle ? "pencil-outline" : "hand-heart-outline"}
+          size={20}
+          color={theme.colors.primary}
+        />
       </Pressable>
     </View>
   );

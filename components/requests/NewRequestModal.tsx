@@ -1,6 +1,7 @@
 import { useAppTheme } from "@/assets/theme";
 import { useAppMode } from "@/lib/mode/appMode";
 import { useTitleTagSuggestions } from "@/hooks/useTitleTagSuggestions";
+import { useRequestDraft } from "@/hooks/useRequestDraft";
 import Stitch from "@/components/Stitch";
 import NewMarkerIcon from "@/assets/images/newMarkerIcon";
 import MapSelector from "@/components/MapSelector/MapSelector";
@@ -25,7 +26,7 @@ import { CircleType } from "@/redux/store.type";
 import { Image } from "expo-image";
 import * as ExpoImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import {
   Chip,
@@ -107,11 +108,14 @@ const NewRequestForm = ({
   const avatarUrl = useSelector((state: RootState) => state.user.userData?.avatar_url);
   const { myLocation } = useMyLocation();
 
-  const [title, setTitle] = useState(initialTitle);
-  const [description, setDescription] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  // An unsent request comes back as it was left (closing the modal keeps it, as the biznisz
+  // editor keeps its draft). Restored in the first render, so the form never flashes empty.
+  const { pendingDraft, saveDraft, clearDraft } = useRequestDraft();
+  const [title, setTitle] = useState(() => pendingDraft?.title || initialTitle);
+  const [description, setDescription] = useState(pendingDraft?.description ?? "");
+  const [tags, setTags] = useState<string[]>(pendingDraft?.tags ?? []);
   const [images, setImages] = useState<ExpoImagePicker.ImagePickerAsset[]>([]);
-  const [circle, setCircle] = useState<CircleType | undefined>(undefined);
+  const [circle, setCircle] = useState<CircleType | undefined>(pendingDraft?.circle ?? undefined);
   const [mapModalVisible, setMapModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [titleTextHeight, setTitleTextHeight] = useState(0);
@@ -123,6 +127,37 @@ const NewRequestForm = ({
   const titleLines = Math.max(1, Math.round(titleTextHeight / titleLineHeight));
   const titleInputHeight =
     Math.min(titleLines, TITLE_MAX_LINES) * titleLineHeight + TITLE_VERTICAL_PADDING;
+
+  // Writes start with the first change: a form only opened (from a search, say) and closed
+  // again leaves no draft behind, and a restored one is not rewritten as it is.
+  const skipSave = useRef(true);
+  useEffect(() => {
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    saveDraft({ title, description, tags, circle: circle ?? null });
+  }, [title, description, tags, circle, saveDraft]);
+
+  // Says that the draft is back, with a way out for whoever came to start a new one.
+  useEffect(() => {
+    if (!pendingDraft) return;
+    dispatch(
+      addSnack({
+        title: "Folytathatod, ahol abbahagytad.",
+        buttonText: "Elvetem",
+        onPress: () => {
+          clearDraft();
+          setTitle(initialTitle);
+          setDescription("");
+          setTags([]);
+          setCircle(undefined);
+        },
+      }),
+    );
+    // Once, as the form opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const trimmedTitle = title.trim();
   // The accent of the side the form is opened on (rose on Mi, coral on Én), as in the tab bar.
@@ -226,6 +261,8 @@ const NewRequestForm = ({
         images: countBucket(images.length),
         tags: countBucket(tags.length),
       });
+      // It is sent: nothing to offer back next time.
+      clearDraft();
       await dismiss();
       router.push({ pathname: "/kerelmek/[id]", params: { id: created.id } });
     } finally {

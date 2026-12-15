@@ -19,6 +19,20 @@ export interface BuzinessDraft {
   savedAt: string;
 }
 
+/**
+ * An "Új kérés" being written. Pictures are left out for the same reason as a
+ * biznisz's media: files on the device that may be gone by the next run.
+ */
+export interface RequestDraft {
+  title: string;
+  description: string;
+  tags: string[];
+  /** The place picked on the map; null is "Bárhol". */
+  circle: CircleType | null;
+  /** ISO timestamp of the last keystroke. */
+  savedAt: string;
+}
+
 export interface AppState {
   homeAddBuzinessCardDismissed: boolean;
   homeMessagingCardDismissed: boolean;
@@ -61,6 +75,12 @@ export interface AppState {
    */
   buzinessDrafts: Record<string, BuzinessDraft>;
   /**
+   * The unsent "Új kérés", kept like a biznisz draft: closing the modal or the
+   * app does not throw away what was typed. Cleared when the request is sent,
+   * thrown away by hand, or the user logs out.
+   */
+  requestDraft: RequestDraft | null;
+  /**
    * The last screen the user was actually on, and when. Restored on the next
    * cold start so a kill in the background does not put them back at the
    * beginning — see hooks/useLastRoute.ts.
@@ -83,6 +103,7 @@ const initialState: AppState = {
   signupDraft: { name: "", username: "", email: "", acceptConditions: false },
   redirectAfterAuth: null,
   buzinessDrafts: {},
+  requestDraft: null,
   lastRoute: null,
   appLockEnabled: false,
 };
@@ -152,6 +173,12 @@ const appReducer = createSlice({
       delete drafts[payload];
       state.buzinessDrafts = drafts;
     },
+    setRequestDraft: (state, { payload }: PayloadAction<RequestDraft>) => {
+      state.requestDraft = payload;
+    },
+    clearRequestDraft: (state) => {
+      state.requestDraft = null;
+    },
     /** Where the user is right now, remembered for the next cold start. */
     setLastRoute: (state, { payload }: PayloadAction<{ path: string; at: string }>) => {
       state.lastRoute = payload;
@@ -178,6 +205,8 @@ export const {
   clearRedirectAfterAuth,
   setBuzinessDraft,
   clearBuzinessDraft,
+  setRequestDraft,
+  clearRequestDraft,
   setLastRoute,
   clearLastRoute,
   setAppLockEnabled,
