@@ -133,7 +133,7 @@ describe("NewRequestModal", () => {
     expect(store.getState().requests.composer.open).toBe(false);
   });
 
-  it("starts from a clean form every time it opens", async () => {
+  it("starts from a clean form when it was only opened and closed", async () => {
     const store = signedIn();
     store.dispatch(openRequestComposer("régi szöveg"));
     await renderWithProviders(<NewRequestModal />, { store });
@@ -144,6 +144,7 @@ describe("NewRequestModal", () => {
     store.dispatch(openRequestComposer());
 
     expect((await screen.findByTestId("request-title")).props.value).toBe("");
+    expect(store.getState().app.requestDraft).toBeNull();
   });
 
   it("renders nothing for a signed-out visitor", async () => {
@@ -231,6 +232,94 @@ describe("NewRequestModal", () => {
       store.dispatch(closeRequestComposer());
     });
     expect(back.press()).toBe(false);
+  });
+});
+
+describe("NewRequestModal: the draft", () => {
+  /** Types a title, closes the modal and waits for the form to go. */
+  const writeAndClose = async (store: ReturnType<typeof signedIn>, text: string) => {
+    store.dispatch(openRequestComposer());
+    await renderWithProviders(<NewRequestModal />, { store });
+    await fireEvent.changeText(await screen.findByTestId("request-title"), text);
+    store.dispatch(closeRequestComposer());
+    await waitFor(() => expect(screen.queryByTestId("request-title")).toBeNull());
+  };
+
+  it("keeps what was typed when the modal is closed, and gives it back", async () => {
+    const store = signedIn();
+    await writeAndClose(store, "Fűnyírót kölcsönkérnék");
+
+    expect(store.getState().app.requestDraft?.title).toBe("Fűnyírót kölcsönkérnék");
+    store.dispatch(openRequestComposer());
+    expect((await screen.findByTestId("request-title")).props.value).toBe("Fűnyírót kölcsönkérnék");
+    expect(store.getState().info.snacks.at(-1)?.title).toBe("Folytathatod, ahol abbahagytad.");
+  });
+
+  it("throws the draft away on Elvetem", async () => {
+    const store = signedIn();
+    await writeAndClose(store, "Fűnyírót kölcsönkérnék");
+    store.dispatch(openRequestComposer());
+    await screen.findByTestId("request-title");
+
+    await act(async () => store.getState().info.snacks.at(-1)?.onPress?.());
+
+    expect(screen.getByTestId("request-title").props.value).toBe("");
+    expect(store.getState().app.requestDraft).toBeNull();
+  });
+
+  it("forgets the draft once the request is sent", async () => {
+    respondWithCreated(79);
+    const store = signedIn();
+    await writeAndClose(store, "Fűnyírót kölcsönkérnék");
+    store.dispatch(openRequestComposer());
+    await fireEvent.press(await screen.findByTestId("request-submit"));
+
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    expect(store.getState().app.requestDraft).toBeNull();
+  });
+});
+
+describe("NewRequestModal: keywords from the businesses", () => {
+  it("offers the keywords of businesses that go with the title, and sends the picked ones", async () => {
+    respondWithCreated(78);
+    supabase.rpc.mockImplementation((name?: string, args?: Record<string, unknown>) =>
+      Promise.resolve(
+        name === "search_tags" && "kertészet".startsWith(String(args?.p_prefix))
+          ? { data: [{ name: "kertészet", usage_count: 12 }], error: null }
+          : { data: [], error: null },
+      ),
+    );
+    const store = signedIn();
+    store.dispatch(openRequestComposer("Kertészt keresek"));
+    await renderWithProviders(<NewRequestModal />, { store });
+
+    const chip = await screen.findByTestId("request-title-tag-kertészet", {}, { timeout: 2000 });
+    expect(screen.getByText("kertészet · 12")).toBeTruthy();
+    // "keresek" asks for help, it is not what the help is about.
+    expect(supabase.rpc).not.toHaveBeenCalledWith("search_tags", expect.objectContaining({ p_prefix: "kere" }));
+
+    await fireEvent.press(chip);
+    // The folded accordion says which keywords are picked.
+    expect(screen.getByText("kertészet")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("request-submit"));
+
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith("create-request", {
+        body: expect.objectContaining({ tags: ["kertészet"] }),
+      }),
+    );
+  });
+
+  it("shows nothing when no business has a keyword like the title's words", async () => {
+    supabase.rpc.mockResolvedValue({ data: [], error: null });
+    const store = signedIn();
+    store.dispatch(openRequestComposer("Fűnyírás"));
+    await renderWithProviders(<NewRequestModal />, { store });
+
+    await waitFor(() => expect(supabase.rpc).toHaveBeenCalledWith("search_tags", expect.anything()), {
+      timeout: 2000,
+    });
+    expect(screen.queryByTestId("request-title-tags")).toBeNull();
   });
 });
 

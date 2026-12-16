@@ -523,6 +523,24 @@ async function notifyAdminOfReport(supabase: ReturnType<typeof createClient>, re
   );
 }
 
+// A block is a moderation signal (App Store guideline 1.2): the operator sees
+// who blocked whom, so a user that several people block can be looked at.
+async function notifyAdminOfBlock(supabase: ReturnType<typeof createClient>, record: Record<string, any>) {
+  const ids = [record.blocker_id, record.blocked_id].filter(Boolean);
+  const { data: people } = await supabase.from("profiles").select("id, full_name").in("id", ids);
+  const nameOf = (id?: string) => people?.find((p: { id: string }) => p.id === id)?.full_name || id || "ismeretlen";
+
+  await notifyAdmin(
+    supabase,
+    `Letiltás: ${nameOf(record.blocked_id)}`,
+    [
+      ["Letiltó", nameOf(record.blocker_id)],
+      ["Letiltott felhasználó", nameOf(record.blocked_id)],
+    ],
+    { url: `/user/${record.blocked_id}` },
+  );
+}
+
 async function notifyAdminOfSignup(supabase: ReturnType<typeof createClient>, record: Record<string, any>) {
   // profiles has no email column; it lives on the auth user.
   const { data } = await supabase.auth.admin.getUserById(record.id);
@@ -661,6 +679,8 @@ Deno.serve(async (req) => {
       }
     } else if (table === "reports") {
       await notifyAdminOfReport(supabase, record);
+    } else if (table === "blocked_users") {
+      await notifyAdminOfBlock(supabase, record);
     } else if (table === "profiles") {
       await notifyAdminOfSignup(supabase, record);
     } else if (table === "group_chat_messages") {

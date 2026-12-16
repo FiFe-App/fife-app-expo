@@ -27,7 +27,7 @@ export const NewRequestButton = ({
         icon="hand-heart-outline"
         onPress={() => dispatch(openRequestComposer(typed || undefined))}
       >
-        {typed ? `Új kérés ezzel a szöveggel: „${typed}”` : "Új kérés"}
+        {typed ? `Új kérés ezzel a címmel: „${typed}”` : "Új kérés"}
       </Button>
     </View>
   );

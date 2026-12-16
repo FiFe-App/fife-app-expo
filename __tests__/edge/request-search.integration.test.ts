@@ -78,6 +78,8 @@ describe("request-search: literal search and interests", () => {
       title: `${TEST_MARKER}Fúrógépet kölcsönkérnék`,
       is_interest_match: true,
     });
+    // Ordered, not filtered: the one that does not fit is still there, after it.
+    expect(ours.map((r) => r.title)).toContain(`${TEST_MARKER}Kertészt keresek`);
   });
 
   it("does not show a blocked author's requests", async () => {

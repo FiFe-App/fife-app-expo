@@ -221,3 +221,58 @@ describe("useFifeSearch / results and paging", () => {
     expect(result.current.data).toEqual([]);
   });
 });
+
+describe("useFifeSearch / an older answer coming back late", () => {
+  it("keeps the newer fetch's fifék and its loading until it has come", async () => {
+    const pending: ((value: { data: unknown; error: null }) => void)[] = [];
+    supabase.rpc.mockImplementation(
+      () => new Promise((resolve) => pending.push(resolve)),
+    );
+    const { result } = await renderHookWithProviders(() => useFifeSearch(), {
+      store: profileAt(47.5, 19.05),
+    });
+
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    await act(async () => {
+      first = result.current.fetch();
+      second = result.current.fetch();
+    });
+
+    // The newer one comes first, the older one after it.
+    await act(async () => {
+      pending[1]({ data: [{ id: "new", full_name: "New" }], error: null });
+      await second;
+    });
+    await act(async () => {
+      pending[0]({ data: [{ id: "old", full_name: "Old" }], error: null });
+      await first;
+    });
+
+    expect(result.current.data.map((p) => p.id)).toEqual(["new"]);
+    expect(result.current.loading).toBe(false);
+  });
+
+  it("does not end the newer fetch's loading when the older one comes first", async () => {
+    const pending: ((value: { data: unknown; error: null }) => void)[] = [];
+    supabase.rpc.mockImplementation(
+      () => new Promise((resolve) => pending.push(resolve)),
+    );
+    const { result } = await renderHookWithProviders(() => useFifeSearch(), {
+      store: profileAt(47.5, 19.05),
+    });
+
+    let first!: Promise<void>;
+    await act(async () => {
+      first = result.current.fetch();
+      result.current.fetch();
+    });
+    await act(async () => {
+      pending[0]({ data: [{ id: "old", full_name: "Old" }], error: null });
+      await first;
+    });
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.data).toEqual([]);
+  });
+});

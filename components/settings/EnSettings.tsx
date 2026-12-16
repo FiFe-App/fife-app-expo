@@ -1,5 +1,4 @@
 import { Link } from "expo-router";
-import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
 import { Platform, TouchableWithoutFeedback, View } from "react-native";
 import { Button, Divider, Icon, Menu, Switch, TextInput, TouchableRipple } from "react-native-paper";
@@ -11,6 +10,8 @@ import { ThemedText } from "@/components/ThemedText";
 import { BorderRadius } from "@/constants/borderRadius";
 import { emotionAvailable } from "@/constants/emotionTiming";
 import { LEGAL_DOCUMENTS } from "@/constants/legal";
+import { openExternalUrl } from "@/lib/openExternalUrl";
+import { addSnack } from "@/redux/reducers/infoReducer";
 import { Spacing } from "@/constants/spacing";
 import { useLogout } from "@/hooks/useLogout";
 import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
@@ -177,7 +178,14 @@ export default function EnSettings() {
       <View style={{ paddingVertical: Spacing.lg, gap: Spacing.xs }}>
         <ThemedText variant="bodyLarge" type="bold">Jogi dokumentumok</ThemedText>
         {LEGAL_DOCUMENTS.map((document) => (
-          <TouchableRipple key={document.url} onPress={() => openBrowserAsync(document.url)}>
+          <TouchableRipple
+            key={document.url}
+            accessibilityRole="link"
+            onPress={async () => {
+              if (!(await openExternalUrl(document.url)))
+                dispatch(addSnack({ title: `Nem sikerült megnyitni: ${document.url}` }));
+            }}
+          >
             <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.sm }}>
               <ThemedText style={{ flex: 1 }}>{document.label}</ThemedText>
               <Icon source="open-in-new" size={16} color={theme.colors.onSurfaceVariant} />

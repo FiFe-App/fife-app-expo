@@ -264,12 +264,12 @@ Korlátok, amiket a tervezésnél figyelembe kell venni:
 
 ## Keresés oldal újratervezve (`/search`)
 
-- **Egyetlen hely minden kereséshez.** A `/biznisz` oldal megszűnt (a route csak átirányít a keresésre), a bizniszek, fifék és kérések találatai is a `search.tsx`-en vannak. A keresés állapota a route-ban él (`/search?mode=…&q=…&scope=…`), ezért minden konkrét keresés — az üres is — külön előzmény-bejegyzés, és a Vissza gomb az előzőre visz.
+- **Egyetlen hely minden kereséshez.** A `/biznisz` oldal megszűnt (a route csak átirányít a keresésre), a bizniszek, fifék és kérések találatai is a `search.tsx`-en vannak. A route csak a kezdő keresést adja (`/search?mode=…&q=…&scope=…`); ezután a képernyő a saját előzményét vezeti (`useSearchHistory`), így minden konkrét keresés — az üres is — külön bejegyzés, a Vissza gomb (nyíl, hardveres, böngészős) az előzőre visz, és semmi nem routol: nincs animáció a keresések között.
 - **Minden chip alapkeresést indít:** Bizniszek → új bizniszek, Fifék → FiFe Radar, Kérések → kérések neked. Az aktív chip kitöltött (primary) színű. Ugyanarra a chipre koppintva (üres kereséssel) újratölt, nem halmoz egy ikerbejegyzést.
 - **Korábbi keresések** csak akkor látszanak, ha a felhasználó a keresőmezőbe koppint (a lista a mező elhagyásakor eltűnik). A kéréseknek nincs keresési előzménye. A billentyűzet csak akkor nyílik meg, ha a keresőmezőre koppintva (a Környék és az Otthon álkeresője, `focus=1`) érkezik a felhasználó.
 - **Cím ("Találatok")** a kategóriától és a szűrőtől függ: "Új bizniszek", "FiFe Radar", "Kérések neked", "Találatok a kérések között: kert · saját", "Új bizniszek · ingyenes, kiválasztott helyen".
 - **Szűrés** mindig látszik; a modal a kategóriától függ (bizniszek: hely, ingyenes, AI; fifék: hely; kérések: Mind / Neked / Saját / Megoldott). A szűrő a keresést helyben finomítja, nem új előzmény-bejegyzés. Kérések szöveges keresése alapból az összes kérésben keres (nem csak a "Neked" szeleten).
-- **Új kérés** gomb a bizniszek és a kérések listájának tetején és alján is, a keresőmező aktuális szövegével: "Új kérés ezzel a szöveggel: „…”".
+- **Új kérés** gomb a bizniszek és a kérések listájának tetején és alján is, a keresőmező aktuális szövegével: "Új kérés ezzel a címmel: „…”".
 
 ## Kérés oldala (`/kerelmek/[id]`)
 
@@ -297,3 +297,21 @@ Korlátok, amiket a tervezésnél figyelembe kell venni:
 - **Nincs sugár.** A kérés helye egy pont vagy "Bárhol": a modalból kikerült a sugár-választó, a `create-request` nem fogad el sugarat, és a `requests.radius` oszlop megszűnt (migráció: `20261121120000_drop_requests_radius.sql`). Hogy egy kérés kinek "való" (Neked szelet), azt a `requests_feed` egyetlen, hívótól függő távolsággal dönti el (`p_max_distance`, alapból 20 km).
 - **A Vissza gomb zárja a modalt**: Androidon a hardveres gomb, weben a böngésző Vissza gombja (a modal egy saját előzmény-bejegyzést tesz, amit bezáráskor kivesz), nem a modal alatti képernyőről lép el.
 - **A cím mindig teljesen látszik**: alapból egy sor, a szöveg hosszával nő, legfeljebb 7 sorig, onnan görgethető.
+
+## Egy képernyő, egy térkép (`/search`)
+
+- **Nincs routolás a keresésen belül.** A chipek, a lekérdezések és a szűrők nem váltanak route-ot (`router.push` / `setParams` helyett belső előzmény), a `search` képernyő animációja `none`, így az egész egyetlen képernyőnek tűnik. Kívülről érkező új paraméter (link, tab) új első keresést indít.
+- **Egyetlen térkép-példány** (`components/search/SearchMap.tsx`): a három fül adatát a `search.tsx` tölti (`useBuzinessSearch`, `useFifeResults`, `useRequestResults`, csak a nyitott fül kér), a térkép csak a pinjeit cseréli (`pins.tsx`: `BuzinessPin`, `FifePin`, `RequestPin`). A lista nézet külön komponens (`BuzinessResults`, `UsersList`, `RequestList`).
+- **Nézetváltó a jobb felső sarokban**, a cím / Finomítás sorban, mindkét nézetben ugyanazon a helyen. A térkép gombjai (pozícióm, zoom +/−) a jobb alsó sarokban, ugyanazzal a tonális `MapButton` stílussal; az egyetlen abszolút réteg a `MapOverlay` (gombok + kártya / "Keress ezen a környéken" egy oszlopban az Én/Mi váltó fölött), ezért nem akadhatnak össze.
+- **Pin-választás mindhárom fülön azonos:** a pinre koppintva a "Keress ezen a környéken" gomb helyén a rekord gyors lista-eleme jelenik meg (`BuzinessItem` / `UserItem` / `RequestCard`); a térkép hátterére koppintva vagy fület váltva a kijelölés megszűnik.
+- **Térkép- és pin-téma az Én / Mi módhoz:** `mapStyleFor(mode, isDark)` — Mi módban lila (levendula) térkép és pinek, világos és sötét változatban. A pinek a téma `secondaryContainer` színeit követik.
+- **iOS (Apple Maps):** a kamera `altitude`-ot használ (nem `zoom`-ot), a nagyítás régió-alapú (`animateToRegion`), a pozíció-gomb az eszköz helyét kéri (a szimulátornak nincs profil-helye). Apple Maps-en nincs egyéni stílus, ezért a lila téma ott nem jelenik meg; ha kell, `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS` megadásával és natív újraépítéssel iOS-en is Google Maps jön.
+- **Elrendezés-audit (mindkét nézet, mindhárom fül):** a `MapOverlay` fent is korlátos (`top`), a magas kártya zsugorodik és görgethető (`map-card`), így nem takarhatja a nézetváltót / Finomítást; a nézetváltó az előzmény-lista nyitva létekor is egy koppintásra vált (leteszi a billentyűzetet); a verzió-frissítés kártya a keresés térkép nézetében nem jelenik meg.
+
+## Mi téma: nyugodt paletta
+
+- A háttér/felület szürkés levendula (kicsit több színnel, mint a tiszta szürke): `#F8F5FC` / `#E8E1F6` / `#F0EBF9`, sötétben `#1E1A2C` / `#2B2640` / `#362F4D`.
+- **„Rózsa chipek” változat (jelenlegi):** a chipek, a térképgombok és a Mi kapcsoló rózsa (`#BF7D99` sötét szöveggel, sötétben `#6B3F55` világos rózsa szöveggel); az aktív fül pirulája világos rózsa (`#EBCAD8`, sötétben `#6B3F55`), hogy a sötétebb rózsa ikon olvasható maradjon. A vajsárga (`#F5E1A7`, barna `#4A3B10`) a pineké és a „Keress ezen a környéken” gombé (sötétben `#4D4326`). A címek és kiemelések sötétebb rózsa (`#8F4F6E`, sötétben `#E0A6BE`). A gombok változatlanul fekete / arany.
+- Előző változat („Szürkés levendula”): vajsárga chipek és kapcsoló, rózsa pinek.
+- A térkép stílusa (`miLightMapStyle`, `miDarkMapStyle`) ugyanezt a palettát követi. Tokenek: `assets/theme.ts` › `modeTokens.mi`.
+- **Színátnézés (szabályok):** a semleges színek (szöveg, ikon, vonal, snackbar) a levendula háttér felé hangolt szürkék, nem az Én oldal barnás szürkéi. Kitöltött elemnek (vajsárga gomb, aktív chip) nincs más árnyalatú körvonala: a kitöltés és egy halvány árnyék emeli ki. Az aktív chip vajsárga, a többi szaggatott semleges vonal. A Mi kapcsoló is vajsárga, a sávja levendula-szürke, a „Mi” felirat inaktívan rózsa. Minden szöveg–háttér pár legalább 4.5:1 (WCAG AA).

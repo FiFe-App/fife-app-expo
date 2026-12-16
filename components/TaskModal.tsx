@@ -17,6 +17,7 @@ import {
   setTaskReminder,
   snoozeTask,
   toggleSubtask,
+  toggleTask,
   updateTaskTitle,
 } from "@/redux/reducers/userReducer";
 import {
@@ -168,6 +169,18 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
     onDismiss();
   };
 
+  // Ticking the task off here works like the circle in the list; a task just
+  // finished closes the modal, reopening one keeps it open.
+  const handleToggleDone = () => {
+    dispatch(toggleTask(task.id));
+    if (task.checked) return;
+    if (task.remindAt) {
+      dispatch(setTaskReminder({ id: task.id, remindAt: null }));
+      cancelTaskReminder(task.id);
+    }
+    onDismiss();
+  };
+
   const handleSearch = () => {
     Linking.openURL(googleSearchUrl(task.title)).catch(() => {});
   };
@@ -207,6 +220,12 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
               accessibilityLabel={editingTitle ? "Cím mentése" : "Cím szerkesztése"}
               onPress={editingTitle ? saveTitle : startEditTitle}
             />
+              <IconButton
+                icon="delete"
+                iconColor={theme.colors.error}
+                onPress={() => setConfirmDelete(true)}
+              >
+              </IconButton>
           </View>
           {subtasks.length === 0 && (
             <Text
@@ -362,21 +381,21 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
                 <View
                   style={{
                     flexDirection: "row",
-                    justifyContent: "space-between",
+                    justifyContent: "flex-end",
                     alignItems: "center",
                   }}
                 >
-                  <Button
-                    icon="delete-outline"
-                    textColor={theme.colors.error}
-                    onPress={() => setConfirmDelete(true)}
-                  >
-                    Feladat törlése
-                  </Button>
                   <Button mode="contained-tonal" icon="magnify" onPress={handleSearch}>
                     Keress rá
                   </Button>
                 </View>
+                <Button
+                  mode={task.checked ? "outlined" : "contained"}
+                  icon={task.checked ? "restore" : "check"}
+                  onPress={handleToggleDone}
+                >
+                  {task.checked ? "Visszanyitás" : "Elvégezve"}
+                </Button>
               </View>
             )}
           </View>

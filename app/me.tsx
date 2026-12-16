@@ -1,4 +1,5 @@
 import { ThemedView } from "@/components/ThemedView";
+import Stitch from "@/components/Stitch";
 import Mantra from "@/components/Mantra";
 import EmotionCheckCard from "@/components/EmotionCheckCard";
 import NotificationPrompts from "@/components/notifications/NotificationPrompts";
@@ -34,7 +35,7 @@ export default function MeScreen() {
       dispatch(
         setOptions([
           {
-            icon: openIcon,
+            icon: "help",
             onPress: () => dispatch(setInAppMessageVisible(true)),
             title: "Visszajelzés",
           },
@@ -43,7 +44,7 @@ export default function MeScreen() {
       return () => {
         dispatch(clearOptions());
       };
-    }, [dispatch, openIcon]),
+    }, [dispatch]),
   );
 
   if (!uid) return null;
@@ -85,6 +86,7 @@ export default function MeScreen() {
                   {savedCount} db
                 </ThemedText>
                 <Icon source="chevron-right" size={20} color={theme.colors.outline} />
+                <Stitch />
               </Surface>
             </TouchableRipple>
           </Link>

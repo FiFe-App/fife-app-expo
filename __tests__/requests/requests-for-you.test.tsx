@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
+import { FOR_ME_HINT, FOR_ME_HINT_NOTHING_TO_MATCH } from "@/components/requests/ForMeInfo";
 import RequestsForYou from "@/components/requests/RequestsForYou";
-import { login } from "@/redux/reducers/userReducer";
+import { login, setInterests } from "@/redux/reducers/userReducer";
 import { __resetRouter, router } from "@/test-utils/mocks/expo-router";
-import { __resetSupabase, supabase } from "@/test-utils/mocks/supabase";
+import { __resetSupabase, __setTableRows, supabase } from "@/test-utils/mocks/supabase";
 import { makeRequest } from "@/test-utils/fixtures/requests";
 import { createTestStore, renderWithProviders } from "@/test-utils/renderWithProviders";
 
@@ -37,12 +38,32 @@ describe("RequestsForYou (community screen strip)", () => {
     );
   });
 
+  it("tells the user the requests that fit their interests and bizniszek come first", async () => {
+    supabase.rpc.mockResolvedValue({ data: [], error: null });
+    __setTableRows("buziness", { data: null, error: null, count: 1 });
+    await renderWithProviders(<RequestsForYou />, { store: signedIn() });
+
+    await waitFor(() => expect(screen.getByText(FOR_ME_HINT)).toBeTruthy());
+    await fireEvent.press(screen.getByTestId("requests-for-me-hint"));
+
+    expect(router.push).toHaveBeenCalledWith("/user/edit?tab=adatok");
+  });
+
+  it("asks for interests in that line when there is nothing to order by", async () => {
+    supabase.rpc.mockResolvedValue({ data: [], error: null });
+    __setTableRows("buziness", { data: null, error: null, count: 0 });
+    await renderWithProviders(<RequestsForYou />, { store: signedIn() });
+
+    await waitFor(() => expect(screen.getByText(FOR_ME_HINT_NOTHING_TO_MATCH)).toBeTruthy());
+  });
+
   it("invites the user to ask when there is nothing nearby", async () => {
     supabase.rpc.mockResolvedValue({ data: [], error: null });
     const store = signedIn();
+    store.dispatch(setInterests(["kertészet"]));
     await renderWithProviders(<RequestsForYou />, { store });
 
-    await waitFor(() => expect(screen.getByText("Nincs kérés a környékeden.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Most nincs kérés a környékeden.")).toBeTruthy());
     await fireEvent.press(screen.getByText("Kérj te valamit"));
 
     expect(store.getState().requests.composer).toEqual({ open: true, initialTitle: "" });
@@ -67,7 +88,7 @@ describe("RequestsForYou (community screen strip)", () => {
     await waitFor(() =>
       expect(screen.getByText("Sajnos hiba történt, próbáld meg később")).toBeTruthy(),
     );
-    expect(screen.queryByText("Nincs kérés a környékeden.")).toBeNull();
+    expect(screen.queryByTestId("requests-for-me-empty")).toBeNull();
   });
 
   it("renders nothing for a signed-out visitor", async () => {

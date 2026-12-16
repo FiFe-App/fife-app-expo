@@ -136,27 +136,6 @@ export default function EmotionHistoryScreen() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-
-        <Link asChild href="/user/get-help">
-          <TouchableRipple>
-            <Surface
-              elevation={1}
-              style={{
-                borderRadius: BorderRadius.lg,
-                marginBottom: Spacing.lg,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: Spacing.md,
-                paddingVertical: Spacing.md,
-                paddingHorizontal: Spacing.lg,
-              }}
-            >
-              <Icon source="lifebuoy" size={24} color={theme.colors.primary} />
-              <ThemedText style={{ flex: 1 }} type="defaultSemiBold">Segítség kell?</ThemedText>
-              <Icon source="chevron-right" size={20} color={theme.colors.outline} />
-            </Surface>
-          </TouchableRipple>
-        </Link>
         <Calendar
           markedDates={markedDates}
           markingType="custom"

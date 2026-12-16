@@ -14,7 +14,8 @@ import { PersistGate } from "redux-persist/integration/react";
 import { ThemedView } from "@/components/ThemedView";
 import { getTheme } from "@/assets/theme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { NavigationBar } from "expo-navigation-bar";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Piazzolla from "@/assets/fonts/Piazzolla.ttf";
 import PiazzollaRegular from "@/assets/fonts/Piazzolla-Regular.ttf";
@@ -66,6 +67,9 @@ function HomeHeader({ mode = "biznisz" }: { mode?: SearchMode }) {
   );
 }
 
+/** The notification taps already acted on in this run (see handleResponse in RootContent). */
+const handledNotificationResponses = new Set<string>();
+
 function RootContent() {
   const pathname = usePathname();
   const segments = useSegments();
@@ -74,7 +78,9 @@ function RootContent() {
   const userThemePreference = useSelector((state: RootState) => state.user.themePreference);
   const { uid, messagingEnabled } = useSelector((state: RootState) => state.user);
   const lastReadAt = useSelector((state: RootState) => state.chat.lastReadAt);
+  const searchView = useSelector((state: RootState) => state.search.view);
   const { statusBarColor, bottomBarColor } = useSelector((state: RootState) => state.info);
+  const insets = useSafeAreaInsets();
   const hasInitialized = React.useRef(false);
 
   // Anonymous screen views, by route pattern ("/user/[uid]"), never the
@@ -239,11 +245,23 @@ function RootContent() {
 
   useEffect(() => {
     const handleResponse = (response: Notifications.NotificationResponse) => {
+      // A tap that opens the app arrives twice (the listener and the "last response" below), and
+      // the last response stays readable for the rest of the run: each one is acted on once, or
+      // the evening reminder's "/me" was opened again on top of the home screen.
+      const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
+      if (handledNotificationResponses.has(key)) return;
+      handledNotificationResponses.add(key);
+      try {
+        Notifications.clearLastNotificationResponse();
+      } catch {
+        // Older native module: the identifier check above is enough.
+      }
       const data = response.notification.request.content.data as Record<string, unknown> | undefined;
       const url = data?.url;
       if (typeof url === "string" && url.length > 0) {
+        // navigate, not push: already there means staying, not a second copy of the same page.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        router.push(url as any);
+        router.navigate(url as any);
       }
     };
 
@@ -355,7 +373,9 @@ function RootContent() {
 
                 <Stack.Screen
                   name="search"
-                  options={{ headerShown: true }}
+                  // One screen whatever it shows (the chips, queries and filters never route),
+                  // so even getting there is a cut, not a slide.
+                  options={{ headerShown: true, animation: "none" }}
                 />
 
                 <Stack.Screen
@@ -446,7 +466,9 @@ function RootContent() {
                         {/* Only inside the app itself — the nudge has no business on the
                 public landing page or in the middle of signing up. */}
             {versionGate.updateAvailable && versionGate.status && !!uid &&
-              pathname !== "/" && !pathname.includes("csatlakozom") && (
+              pathname !== "/" && !pathname.includes("csatlakozom") &&
+              // It would sit on the map's buttons and card: the search map is no place for it.
+              !(pathname === "/search" && searchView === "map") && (
               <UpdateAvailableCard
                 status={versionGate.status}
                 onDismiss={versionGate.dismissUpdate}
@@ -457,6 +479,26 @@ function RootContent() {
           </View>
         </ThemedView>
         <View style={{bottom:0,height:30,width:"100%",backgroundColor:theme.colors.elevation.level1,position:"absolute",zIndex:-1}}/>
+        {/* Android's system navigation bar. The app draws edge to edge (Expo SDK 54+), so the bar
+            has no colour of its own: what lies under it is its background, and only its buttons
+            can be set (setBackgroundColorAsync / setButtonStyleAsync are gone). The buttons follow
+            the app's own light/dark choice, not the phone's. */}
+        {Platform.OS === "android" && (
+          <>
+            <NavigationBar style={isDarkMode ? "light" : "dark"} />
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                bottom: 0,
+                width: "100%",
+                height: insets.bottom,
+                backgroundColor: bottomBarColor || theme.colors.background,
+                zIndex: -1,
+              }}
+            />
+          </>
+        )}
 
         {appLock.locked && (
           <AppLockScreen

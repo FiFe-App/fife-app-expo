@@ -1,4 +1,5 @@
 import { useAppTheme } from "@/assets/theme";
+import Stitch from "@/components/Stitch";
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
 import { requestAge, requestPlaceText } from "@/lib/requests/format";
@@ -81,8 +82,7 @@ const RequestCard = memo(
     const card = (
       <Surface
         style={[styles.container, solved && { opacity: 0.8 }]}
-        elevation={2}
-        mode="flat"
+        mode="elevated" elevation={1}
       >
         <View style={styles.header}>
           <ProfileImage
@@ -150,19 +150,12 @@ const RequestCard = memo(
           </View>
         )}
 
-        {data.tags?.length > 0 && (
-          <View style={styles.tags}>
-            {data.tags.map((tag) => (
-              <CategoryChip key={tag}>{tag}</CategoryChip>
-            ))}
-          </View>
-        )}
-
         <View style={styles.footer}>
           <MetaStat icon="comment-outline">
             {data.comment_count > 0 ? `${data.comment_count} hozzászólás` : "Hozzászólok"}
           </MetaStat>
         </View>
+        <Stitch />
       </Surface>
     );
 

@@ -13,6 +13,9 @@ import { BorderRadius } from "@/constants/borderRadius";
 import type { AppMode } from "@/lib/mode/appMode";
 import { ThemedText } from "../ThemedText";
 import { enModeIcon, miModeIcon } from "./modeIcons";
+import { Badge } from "react-native-paper";
+import { RootState } from "@/redux/store";
+import { useSelector } from "react-redux";
 
 interface ModeSwitchProps {
   mode: AppMode;
@@ -35,9 +38,11 @@ const raisedStops = {
     light: ["#FFFFFF", "#FDEBC8", "#F6DDAE"],
     dark: ["#5C5544", "#4D4738", "#403B2E"],
   },
+  // The rose of the Mi side (its chips, modeTokens.mi secondaryContainer), as the cream is the
+  // Én side's.
   mi: {
-    light: ["#FFFFFF", "#E4DCFF", "#D3C6F8"],
-    dark: ["#473D7A", "#3A3166", "#2F2754"],
+    light: ["#D7A3BA", "#BF7D99", "#AE6B88"],
+    dark: ["#7D4C64", "#6B3F55", "#5A3447"],
   },
 } as const;
 
@@ -77,14 +82,18 @@ function RaisedFill({ id, stops }: { id: string; stops: readonly string[] }) {
 export default function ModeSwitch({ mode, onSwitch }: ModeSwitchProps) {
   const theme = useAppTheme();
   const tone = theme.dark ? "dark" : "light";
-  const trackBg = theme.dark ? "#1E1B16" : "#F5EEE2";
+  // The track wears the neutral of the side that is open: warm on Én, lavender-grey on Mi.
+  const trackBg =
+    mode === "mi" ? (theme.dark ? "#17142A" : "#ECE6F4") : theme.dark ? "#1E1B16" : "#F5EEE2";
   const activeText = theme.dark ? "#FFFFFF" : "#1F1B16";
   // Each label wears the colour of its own side while it is not the active one.
   const inactiveText = (side: AppMode) =>
     side === "mi"
-      ? theme.dark ? "#CFC4FF" : "#7D6FB8"
+      ? theme.dark ? "#E0A6BE" : "#8F4F6E"
       : theme.dark ? "#FDEDC8" : "#7A5A2E";
 
+  const unreadCounts = useSelector((state: RootState) => state.chat.unreadCounts);
+  const totalUnread = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
   // 0 = Én, 1 = Mi. Follows `mode`, so it starts the moment the user taps
   // (BottomNavigation flips `mode` before the navigation begins).
   const progress = useSharedValue(mode === "mi" ? 1 : 0);
@@ -158,6 +167,10 @@ export default function ModeSwitch({ mode, onSwitch }: ModeSwitchProps) {
       </Animated.View>
       {half("en", "Én")}
       {half("mi", "Mi")}
+      {totalUnread > 0 && <View pointerEvents="none" style={{ position: "absolute", bottom: 10, right: 28, zIndex:100 }}>
+        <Badge size={8} style={{ backgroundColor: theme.colors.error }}>
+        </Badge>
+      </View>}
     </View>
   );
 }

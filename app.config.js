@@ -1,7 +1,7 @@
 export default {
   name: "Fife App",
   slug: "fife-app-blodqy3cwbfgnkjv24has",
-  version: "1.5",
+  version: "1.6",
   orientation: "portrait",
   icon: "./assets/images/Slimey.png",
   scheme: "com.fife.app",
@@ -28,6 +28,11 @@ export default {
     supportsTablet: false,
     bundleIdentifier: "com.fife.app",
     appleTeamId: "BRWA92BF9J",
+    // Google Maps on iOS (react-native-maps' google provider) so the map can wear the app's
+    // style: without a key iOS keeps using Apple Maps, which cannot be styled.
+    ...(process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
+      ? { config: { googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS } }
+      : {}),
     associatedDomains: [
       "applinks:fifeapp.hu",
       "webcredentials:fifeapp.hu"
@@ -82,9 +87,13 @@ export default {
     [
       "react-native-maps",
       {
-        "androidGoogleMapsApiKey": process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID
+        "androidGoogleMapsApiKey": process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_ANDROID,
+        "iosGoogleMapsApiKey": process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY_IOS
       }
     ],
+    // The system navigation bar takes the app's colour under it and its buttons follow the app's
+    // light/dark choice (app/_layout.tsx): no grey contrast scrim of Android's own over it.
+    ["expo-navigation-bar", { enforceContrast: false }],
     [
       "expo-notifications",
       {

@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useDispatch } from "react-redux";
 
 import { supabase } from "@/lib/supabase/supabase";
+import { clearLastRoute, clearRequestDraft } from "@/redux/reducers/appReducer";
 import { clearBuziness, clearBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
 import { clearChatReadState, clearDrafts } from "@/redux/reducers/chatReducer";
 import { clearEmotionLogs } from "@/redux/reducers/emotionLogsReducer";
@@ -25,6 +26,10 @@ export function useLogout() {
     dispatch(clearEmotionLogs());
     dispatch(clearDrafts());
     dispatch(clearChatReadState());
+    // An unsent request is the signed-in user's words: not for whoever signs in next.
+    dispatch(clearRequestDraft());
+    // Where this user was is not where the next one should land.
+    dispatch(clearLastRoute());
     router.navigate("/");
   }, [dispatch]);
 }

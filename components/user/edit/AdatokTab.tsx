@@ -20,6 +20,7 @@ import {
   Modal,
   Portal,
   TextInput,
+  IconButton,
 } from "react-native-paper";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
@@ -121,7 +122,13 @@ export default function AdatokTab({
           Lakhelyed környéke
         </ThemedText>
         <ThemedText type="label" style={{ marginBottom: Spacing.sm }}>
-          Add meg a lakhelyedet, hogy lásd a fiféket a környékeden.
+          Add meg a környéked, hogy lásd a fiféket a közelben.
+        </ThemedText>
+        <ThemedText
+          type="label"
+          style={{ marginBottom: Spacing.sm, color: theme.colors.onSurfaceVariant }}
+        >
+          A pontos helyedet nem mentjük el, kb. 500 méteres körzetre kerekítjük.
         </ThemedText>
         <View style={{ flexDirection: "row", gap: Spacing.xs, flexWrap: "wrap" }}>
           <Button
@@ -138,14 +145,14 @@ export default function AdatokTab({
             </ThemedText>
           )}
           {userLocation && (
-            <Button
-              mode="text"
+            <IconButton
               onPress={() => setUserLocation(undefined)}
+              iconColor={theme.colors.error}
+              mode="outlined"
+              style={{margin:0}}
               icon="delete"
-              textColor={theme.colors.error}
-            >
-              Helyzet törlése
-            </Button>
+            />
+              
           )}
         </View>
       </View>

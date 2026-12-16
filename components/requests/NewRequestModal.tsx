@@ -1,12 +1,13 @@
 import { useAppTheme } from "@/assets/theme";
-import NewMarkerIcon from "@/assets/images/newMarkerIcon";
-import MapSelector from "@/components/MapSelector/MapSelector";
-import containerStyle from "@/components/styles";
+import { useAppMode } from "@/lib/mode/appMode";
+import { useTitleTagSuggestions } from "@/hooks/useTitleTagSuggestions";
+import { useRequestDraft } from "@/hooks/useRequestDraft";
+import Stitch from "@/components/Stitch";
+import LocationPicker from "@/components/MapSelector/LocationPicker";
 import TagInput from "@/components/TagInput";
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
 import { useComposerBack } from "@/hooks/useComposerBack";
-import { useMyLocation } from "@/hooks/useMyLocation";
 import { countBucket, trackEvent } from "@/lib/analytics";
 import { uploadRequestImages } from "@/lib/requests/requestImages";
 import {
@@ -22,17 +23,16 @@ import { CircleType } from "@/redux/store.type";
 import { Image } from "expo-image";
 import * as ExpoImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import {
+  Chip,
   HelperText,
   Divider,
   Icon,
   IconButton,
   List,
-  Modal,
   Portal,
-  SegmentedButtons,
   Surface,
   Text,
   TextInput,
@@ -42,11 +42,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Button } from "../Button";
 import { KeyboardAwareModal, useKeyboardHeight } from "../KeyboardAwareModal";
 import { modalContainerStyle } from "../ModalCard";
-import FiFeMap from "../mapView/FiFeMap";
-import { Marker } from "../mapView/mapView";
 import ProfileImage from "../ProfileImage";
 import { ThemedText } from "../ThemedText";
-import { ThemedView } from "../ThemedView";
 
 // An accordion's header keeps the dialog's side padding; its content does not: it is as wide as
 // the dialog. Paper gives an accordion's children a paddingLeft of its own (40) that beats
@@ -54,8 +51,9 @@ import { ThemedView } from "../ThemedView";
 const accordionHeaderStyle = { backgroundColor: "transparent", paddingHorizontal: Spacing.md };
 const accordionContentStyle = {
   gap: Spacing.lg,
-  paddingLeft: Spacing.sm,
-  paddingRight: Spacing.sm,
+  paddingLeft: Spacing.md,
+  paddingTop: Spacing.sm,
+  paddingRight: Spacing.md,
   paddingBottom: Spacing.md,
 };
 
@@ -71,6 +69,9 @@ async function limitMessage(error: unknown): Promise<string | null> {
     return null;
   }
 }
+
+/** Same key as public.normalize_tag on the server (and TagInput): lowercase, single spaces. */
+const normalizeTag = (tag: string) => tag.toLowerCase().replace(/\s+/g, " ").trim();
 
 /**
  * The form. One input is enough to ask something; everything else sits in a collapsed
@@ -98,14 +99,15 @@ const NewRequestForm = ({
   const dispatch = useDispatch();
   const uid = useSelector((state: RootState) => state.user.uid);
   const avatarUrl = useSelector((state: RootState) => state.user.userData?.avatar_url);
-  const { myLocation } = useMyLocation();
 
-  const [title, setTitle] = useState(initialTitle);
-  const [description, setDescription] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  // An unsent request comes back as it was left (closing the modal keeps it, as the biznisz
+  // editor keeps its draft). Restored in the first render, so the form never flashes empty.
+  const { pendingDraft, saveDraft, clearDraft } = useRequestDraft();
+  const [title, setTitle] = useState(() => pendingDraft?.title || initialTitle);
+  const [description, setDescription] = useState(pendingDraft?.description ?? "");
+  const [tags, setTags] = useState<string[]>(pendingDraft?.tags ?? []);
   const [images, setImages] = useState<ExpoImagePicker.ImagePickerAsset[]>([]);
-  const [circle, setCircle] = useState<CircleType | undefined>(undefined);
-  const [mapModalVisible, setMapModalVisible] = useState(false);
+  const [circle, setCircle] = useState<CircleType | undefined>(pendingDraft?.circle ?? undefined);
   const [saving, setSaving] = useState(false);
   const [titleTextHeight, setTitleTextHeight] = useState(0);
   const descriptionRef = useRef<View>(null);
@@ -117,12 +119,54 @@ const NewRequestForm = ({
   const titleInputHeight =
     Math.min(titleLines, TITLE_MAX_LINES) * titleLineHeight + TITLE_VERTICAL_PADDING;
 
+  // Writes start with the first change: a form only opened (from a search, say) and closed
+  // again leaves no draft behind, and a restored one is not rewritten as it is.
+  const skipSave = useRef(true);
+  useEffect(() => {
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    saveDraft({ title, description, tags, circle: circle ?? null });
+  }, [title, description, tags, circle, saveDraft]);
+
+  // Says that the draft is back, with a way out for whoever came to start a new one.
+  useEffect(() => {
+    if (!pendingDraft) return;
+    dispatch(
+      addSnack({
+        title: "Folytathatod, ahol abbahagytad.",
+        buttonText: "Elvetem",
+        onPress: () => {
+          clearDraft();
+          setTitle(initialTitle);
+          setDescription("");
+          setTags([]);
+          setCircle(undefined);
+        },
+      }),
+    );
+    // Once, as the form opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const trimmedTitle = title.trim();
+  // The accent of the side the form is opened on (rose on Mi, coral on Én), as in the tab bar.
+  const accent = useAppMode() === "mi" ? theme.colors.tertiary : theme.colors.secondary;
+  // The keywords of businesses that go with the title: a request reaches the businesses whose
+  // keywords it shares, so these are offered first, one tap each.
+  const titleTags = useTitleTagSuggestions(trimmedTitle);
+  const hasTag = (name: string) => tags.some((t) => normalizeTag(t) === normalizeTag(name));
+  const toggleTag = (name: string) =>
+    setTags((prev) =>
+      prev.some((t) => normalizeTag(t) === normalizeTag(name))
+        ? prev.filter((t) => normalizeTag(t) !== normalizeTag(name))
+        : [...prev, name].slice(0, REQUEST_LIMITS.tagsMax),
+    );
   const canSubmit = trimmedTitle.length >= REQUEST_LIMITS.titleMin && !saving;
-  const selectedLocation = circle?.location ?? myLocation?.coords;
   // What is filled in stays visible while an accordion is folded.
   const targetingSummary = [
-    tags.length > 0 && `${tags.length} kulcsszó`,
+    tags.length > 0 && tags.join(", "),
     circle && "hely",
   ]
     .filter(Boolean)
@@ -207,6 +251,8 @@ const NewRequestForm = ({
         images: countBucket(images.length),
         tags: countBucket(tags.length),
       });
+      // It is sent: nothing to offer back next time.
+      clearDraft();
       await dismiss();
       router.push({ pathname: "/kerelmek/[id]", params: { id: created.id } });
     } finally {
@@ -238,7 +284,7 @@ const NewRequestForm = ({
             // that it scrolls.
             scrollEnabled={titleLines > TITLE_MAX_LINES}
             dense
-            outlineStyle={{ borderRadius: BorderRadius.xl, borderWidth: 1 }}
+            outlineStyle={{ borderRadius: BorderRadius.xl, borderWidth: 2 }}
             style={{ height: titleInputHeight, backgroundColor: theme.colors.background }}
           />
           {/* The same text, laid out invisibly at the input's width: its height is how many
@@ -269,11 +315,59 @@ const NewRequestForm = ({
       {/* Two folded accordions, each as wide as the dialog: who should see the request
           (keywords and place), and what else to tell about it (text and pictures). */}
       <Surface elevation={1} style={{ borderRadius: BorderRadius.lg, overflow: "hidden" }}>
+        {titleTags.length > 0 && (
+          <>
+            <View
+              testID="request-title-tags"
+              style={{ padding: Spacing.md, paddingBottom: Spacing.sm, gap: Spacing.sm }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm }}>
+                <Icon source="storefront-outline" size={20} color={accent} />
+                <ThemedText type="bold" style={{ flexShrink: 1 }}>
+                  Ilyen bizniszek tudnak segíteni
+                </ThemedText>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: Spacing.xs }}>
+                {titleTags.map((s) => {
+                  const on = hasTag(s.name);
+                  return (
+                    <Chip
+                      key={s.name}
+                      testID={`request-title-tag-${s.name}`}
+                      compact
+                      icon={on ? "check" : "plus"}
+                      selected={on}
+                      showSelectedOverlay={false}
+                      onPress={() => toggleTag(s.name)}
+                      accessibilityLabel={`${s.name}, ${s.usage_count} biznisz`}
+                      style={{
+                        backgroundColor: on ? theme.colors.secondaryContainer : "transparent",
+                        borderWidth: 1,
+                        borderStyle: on ? "solid" : "dashed",
+                        borderColor: on ? theme.colors.secondaryContainer : theme.colors.outline,
+                      }}
+                      textStyle={{
+                        color: on ? theme.colors.onSecondaryContainer : theme.colors.onSurface,
+                      }}
+                    >
+                      {`${s.name} · ${s.usage_count}`}
+                    </Chip>
+                  );
+                })}
+              </View>
+              <ThemedText variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                Koppints egy kulcsszóra: a kérésed eljut a bizniszekhez, amelyeknek ez a kulcsszavuk.
+                A szám: hány ilyen biznisz van.
+              </ThemedText>
+            </View>
+            <Divider />
+          </>
+        )}
         <List.Accordion
           testID="request-targeting"
           title="Kiknek szeretnél üzenni?"
           description={targetingSummary || "Kulcsszavak és hely: kihez jusson el"}
-          left={(props) => <List.Icon {...props} icon="target" />}
+          left={(props) => <List.Icon {...props} color={accent} icon="target" />}
           style={accordionHeaderStyle}
           titleStyle={{ fontFamily: "RedHatText-Bold" }}
         >
@@ -287,44 +381,13 @@ const NewRequestForm = ({
                 suggest
               />
               <HelperText type="info" visible style={{ paddingLeft: 0 }}>
-                Ezek alapján találnak rád azok, akik tudnak segíteni.
+                A kérésed azok a bizniszek látják elsőként, amelyeknek ezek közül van kulcsszava.
               </HelperText>
             </View>
 
             <View style={{ gap: Spacing.sm }}>
               <ThemedText type="bold">Hol kell a segítség?</ThemedText>
-              <SegmentedButtons
-                value={!circle ? "net" : "map"}
-                onValueChange={(v) => {
-                  if (v === "net") setCircle(undefined);
-                  else setMapModalVisible(true);
-                }}
-                buttons={[
-                  { value: "net", label: "Bárhol", icon: "wifi" },
-                  { value: "map", label: "Térképen", icon: "map-marker" },
-                ]}
-              />
-              {circle && (
-                <>
-                  <View style={{ borderRadius: BorderRadius.md, overflow: "hidden", height: 140 }}>
-                    <FiFeMap
-                      zoomControlEnabled={false}
-                      initialCamera={{ center: selectedLocation || undefined }}
-                      style={{ width: "100%", height: 140 }}
-                      moveOnMarkerPress
-                    >
-                      {!!selectedLocation && (
-                        <Marker coordinate={selectedLocation} anchor={{ x: 0.5, y: 0.5 }}>
-                          <NewMarkerIcon width={24} height={24} />
-                        </Marker>
-                      )}
-                    </FiFeMap>
-                  </View>
-                  <Button mode="contained-tonal" onPress={() => setMapModalVisible(true)}>
-                    Hely módosítása
-                  </Button>
-                </>
-              )}
+              <LocationPicker value={circle} onChange={setCircle} testID="request-location" />
             </View>
           </View>
         </List.Accordion>
@@ -335,7 +398,7 @@ const NewRequestForm = ({
           testID="request-details"
           title="További infók"
           description={detailsSummary || "Leírás és képek"}
-          left={(props) => <List.Icon {...props} icon="text-box-plus-outline" />}
+          left={(props) => <List.Icon {...props} color={accent} icon="text-box-plus-outline" />}
           style={accordionHeaderStyle}
           titleStyle={{ fontFamily: "RedHatText-Bold" }}
         >
@@ -392,13 +455,14 @@ const NewRequestForm = ({
                       justifyContent: "center",
                     }}
                   >
-                    <Icon source="image-plus" size={26} color={theme.colors.primary} />
+                    <Icon source="image-plus" size={26} color={accent} />
                   </TouchableRipple>
                 )}
               </View>
             </View>
           </View>
         </List.Accordion>
+        <Stitch />
       </Surface>
 
       <Button
@@ -415,25 +479,6 @@ const NewRequestForm = ({
         Kérés közzététele
       </Button>
 
-      <Portal>
-        <Modal
-          visible={mapModalVisible}
-          onDismiss={() => setMapModalVisible(false)}
-          style={{ alignItems: "center" }}
-          contentContainerStyle={[{ width: "90%", height: "90%" }]}
-          dismissableBackButton
-        >
-          <ThemedView style={containerStyle.containerStyle}>
-            <MapSelector
-              data={circle}
-              setData={setCircle}
-              setOpen={setMapModalVisible}
-              searchEnabled
-              markerOnly
-            />
-          </ThemedView>
-        </Modal>
-      </Portal>
     </>
   );
 };
