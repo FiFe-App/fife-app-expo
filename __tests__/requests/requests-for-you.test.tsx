@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 
-import { FOR_ME_HINT } from "@/components/requests/ForMeInfo";
+import { FOR_ME_HINT, FOR_ME_HINT_NOTHING_TO_MATCH } from "@/components/requests/ForMeInfo";
 import RequestsForYou from "@/components/requests/RequestsForYou";
 import { login, setInterests } from "@/redux/reducers/userReducer";
 import { __resetRouter, router } from "@/test-utils/mocks/expo-router";
@@ -38,8 +38,9 @@ describe("RequestsForYou (community screen strip)", () => {
     );
   });
 
-  it("tells the user the list is picked by their interests and bizniszek", async () => {
+  it("tells the user the requests that fit their interests and bizniszek come first", async () => {
     supabase.rpc.mockResolvedValue({ data: [], error: null });
+    __setTableRows("buziness", { data: null, error: null, count: 1 });
     await renderWithProviders(<RequestsForYou />, { store: signedIn() });
 
     await waitFor(() => expect(screen.getByText(FOR_ME_HINT)).toBeTruthy());
@@ -48,27 +49,21 @@ describe("RequestsForYou (community screen strip)", () => {
     expect(router.push).toHaveBeenCalledWith("/user/edit?tab=adatok");
   });
 
-  it("asks for interests or a biznisz when there is nothing to match against", async () => {
+  it("asks for interests in that line when there is nothing to order by", async () => {
     supabase.rpc.mockResolvedValue({ data: [], error: null });
     __setTableRows("buziness", { data: null, error: null, count: 0 });
     await renderWithProviders(<RequestsForYou />, { store: signedIn() });
 
-    await waitFor(() => expect(screen.getByText("Nem tudjuk, mi illik hozzád.")).toBeTruthy());
-    await fireEvent.press(screen.getByText("Érdeklődési körök"));
-    expect(router.push).toHaveBeenCalledWith("/user/edit?tab=adatok");
-    await fireEvent.press(screen.getByText("Új biznisz"));
-    expect(router.push).toHaveBeenCalledWith("/biznisz/new");
+    await waitFor(() => expect(screen.getByText(FOR_ME_HINT_NOTHING_TO_MATCH)).toBeTruthy());
   });
 
-  it("says nothing fits right now when the user has interests, and invites them to ask", async () => {
+  it("invites the user to ask when there is nothing nearby", async () => {
     supabase.rpc.mockResolvedValue({ data: [], error: null });
     const store = signedIn();
     store.dispatch(setInterests(["kertészet"]));
     await renderWithProviders(<RequestsForYou />, { store });
 
-    await waitFor(() =>
-      expect(screen.getByText("Most nincs hozzád illő kérés a környékeden.")).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText("Most nincs kérés a környékeden.")).toBeTruthy());
     await fireEvent.press(screen.getByText("Kérj te valamit"));
 
     expect(store.getState().requests.composer).toEqual({ open: true, initialTitle: "" });

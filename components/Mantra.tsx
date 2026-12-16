@@ -1,13 +1,22 @@
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { IconButton, Text, TextInput } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { setMantra } from "@/redux/reducers/userReducer";
 import { Spacing } from "@/constants/spacing";
 
-// react-native-web does not support adjustsFontSizeToFit
-const WEB_FONT_SIZE = 26;
+// The size comes from the length, not adjustsFontSizeToFit: that shrinks to
+// whatever box the first layout gives it (before Piazzolla loads, or with a
+// lineHeight on iOS), which sometimes left the mantra tiny. It also did
+// nothing on web.
+const fontSizeFor = (text: string) => {
+  const length = text.trim().length;
+  if (length <= 30) return 34;
+  if (length <= 60) return 28;
+  if (length <= 100) return 24;
+  return 20;
+};
 
 export default function Mantra() {
   const dispatch = useDispatch();
@@ -18,7 +27,7 @@ export default function Mantra() {
   const defaultMantra = `Szia, ${name ?? ""}`;
   const text = mantra || defaultMantra;
 
-  const fontSize = Platform.OS === "web" ? WEB_FONT_SIZE : 34;
+  const fontSize = fontSizeFor(text);
 
   const startEdit = () => {
     setDraft(text);
@@ -53,8 +62,7 @@ export default function Mantra() {
       ) : (
         <Text
           variant="headlineMedium"
-          numberOfLines={3}
-          adjustsFontSizeToFit={Platform.OS !== "web"}
+          numberOfLines={4}
           style={{
             flex: 1,
             fontSize,

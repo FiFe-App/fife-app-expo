@@ -4,6 +4,7 @@ import SearchScreen from "@/app/search";
 import { storeBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
 import { storeSearchText, storeSearchView } from "@/redux/reducers/searchReducer";
 import { addPreviousSearch } from "@/redux/reducers/userReducer";
+import { storeUserSearchParams } from "@/redux/reducers/usersReducer";
 import { SearchMode } from "@/redux/store.type";
 import { makeRequest } from "@/test-utils/fixtures/requests";
 import {
@@ -503,7 +504,29 @@ describe("the search screen: Szűrés", () => {
     await fireEvent.press(screen.getByTestId("search-filter"));
 
     expect(await screen.findByText("Csak ingyenes bizniszek")).toBeTruthy();
-    expect(screen.getByTestId("map-selector")).toBeTruthy();
+    expect(screen.getByText("Hol keresel?")).toBeTruthy();
+    expect(screen.getByText("Bárhol")).toBeTruthy();
+    expect(screen.getByText("Térképen")).toBeTruthy();
+  });
+
+  it("clears the place of the bizniszek with Bárhol, on Kész", async () => {
+    const store = createTestStore();
+    store.dispatch(
+      storeBuzinessSearchParams({
+        searchCircle: { location: { latitude: 47.5, longitude: 19.04 }, radius: 5 },
+      }),
+    );
+    await renderWithProviders(<SearchScreen />, { store });
+
+    await fireEvent.press(screen.getByTestId("search-filter"));
+    expect(await screen.findByTestId("location-filter-preview")).toBeTruthy();
+    await fireEvent.press(screen.getByText("Bárhol"));
+    expect(screen.queryByTestId("location-filter-preview")).toBeNull();
+    // Not applied until Kész.
+    expect(store.getState().buziness.searchParams?.searchCircle).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("buziness-filter-apply"));
+
+    expect(store.getState().buziness.searchParams?.searchCircle).toBeUndefined();
   });
 
   it("opens only the place picker in fifék mode", async () => {
@@ -513,8 +536,25 @@ describe("the search screen: Szűrés", () => {
 
     await fireEvent.press(screen.getByTestId("search-filter"));
 
-    expect(await screen.findByTestId("map-selector")).toBeTruthy();
+    expect(await screen.findByText("Hol keresel?")).toBeTruthy();
     expect(screen.queryByText("Csak ingyenes bizniszek")).toBeNull();
+  });
+
+  it("clears the place of the fifék with Bárhol", async () => {
+    __setLocalSearchParams({ mode: "fife" });
+    supabase.rpc.mockResolvedValue({ data: [], error: null });
+    const store = createTestStore();
+    store.dispatch(
+      storeUserSearchParams({
+        searchCircle: { location: { latitude: 47.5, longitude: 19.04 }, radius: 5 },
+      }),
+    );
+    await renderWithProviders(<SearchScreen />, { store });
+
+    await fireEvent.press(screen.getByTestId("search-filter"));
+    await fireEvent.press(await screen.findByText("Bárhol"));
+
+    expect(store.getState().users.userSearchParams?.searchCircle).toBeUndefined();
   });
 
   it("opens the slices of the kérések in kérések mode; picking one changes the search in place", async () => {

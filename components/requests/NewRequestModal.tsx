@@ -3,14 +3,11 @@ import { useAppMode } from "@/lib/mode/appMode";
 import { useTitleTagSuggestions } from "@/hooks/useTitleTagSuggestions";
 import { useRequestDraft } from "@/hooks/useRequestDraft";
 import Stitch from "@/components/Stitch";
-import NewMarkerIcon from "@/assets/images/newMarkerIcon";
-import MapSelector from "@/components/MapSelector/MapSelector";
-import containerStyle from "@/components/styles";
+import LocationPicker from "@/components/MapSelector/LocationPicker";
 import TagInput from "@/components/TagInput";
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
 import { useComposerBack } from "@/hooks/useComposerBack";
-import { useMyLocation } from "@/hooks/useMyLocation";
 import { countBucket, trackEvent } from "@/lib/analytics";
 import { uploadRequestImages } from "@/lib/requests/requestImages";
 import {
@@ -35,9 +32,7 @@ import {
   Icon,
   IconButton,
   List,
-  Modal,
   Portal,
-  SegmentedButtons,
   Surface,
   Text,
   TextInput,
@@ -47,11 +42,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Button } from "../Button";
 import { KeyboardAwareModal, useKeyboardHeight } from "../KeyboardAwareModal";
 import { modalContainerStyle } from "../ModalCard";
-import FiFeMap from "../mapView/FiFeMap";
-import { Marker } from "../mapView/mapView";
 import ProfileImage from "../ProfileImage";
 import { ThemedText } from "../ThemedText";
-import { ThemedView } from "../ThemedView";
 
 // An accordion's header keeps the dialog's side padding; its content does not: it is as wide as
 // the dialog. Paper gives an accordion's children a paddingLeft of its own (40) that beats
@@ -107,7 +99,6 @@ const NewRequestForm = ({
   const dispatch = useDispatch();
   const uid = useSelector((state: RootState) => state.user.uid);
   const avatarUrl = useSelector((state: RootState) => state.user.userData?.avatar_url);
-  const { myLocation } = useMyLocation();
 
   // An unsent request comes back as it was left (closing the modal keeps it, as the biznisz
   // editor keeps its draft). Restored in the first render, so the form never flashes empty.
@@ -117,7 +108,6 @@ const NewRequestForm = ({
   const [tags, setTags] = useState<string[]>(pendingDraft?.tags ?? []);
   const [images, setImages] = useState<ExpoImagePicker.ImagePickerAsset[]>([]);
   const [circle, setCircle] = useState<CircleType | undefined>(pendingDraft?.circle ?? undefined);
-  const [mapModalVisible, setMapModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [titleTextHeight, setTitleTextHeight] = useState(0);
   const descriptionRef = useRef<View>(null);
@@ -174,7 +164,6 @@ const NewRequestForm = ({
         : [...prev, name].slice(0, REQUEST_LIMITS.tagsMax),
     );
   const canSubmit = trimmedTitle.length >= REQUEST_LIMITS.titleMin && !saving;
-  const selectedLocation = circle?.location ?? myLocation?.coords;
   // What is filled in stays visible while an accordion is folded.
   const targetingSummary = [
     tags.length > 0 && tags.join(", "),
@@ -398,38 +387,7 @@ const NewRequestForm = ({
 
             <View style={{ gap: Spacing.sm }}>
               <ThemedText type="bold">Hol kell a segítség?</ThemedText>
-              <SegmentedButtons
-                value={!circle ? "net" : "map"}
-                onValueChange={(v) => {
-                  if (v === "net") setCircle(undefined);
-                  else setMapModalVisible(true);
-                }}
-                buttons={[
-                  { value: "net", label: "Bárhol", icon: "wifi" },
-                  { value: "map", label: "Térképen", icon: "map-marker" },
-                ]}
-              />
-              {circle && (
-                <>
-                  <View style={{ borderRadius: BorderRadius.md, overflow: "hidden", height: 140 }}>
-                    <FiFeMap
-                      zoomControlEnabled={false}
-                      initialCamera={{ center: selectedLocation || undefined }}
-                      style={{ width: "100%", height: 140 }}
-                      moveOnMarkerPress
-                    >
-                      {!!selectedLocation && (
-                        <Marker coordinate={selectedLocation} anchor={{ x: 0.5, y: 0.5 }}>
-                          <NewMarkerIcon width={24} height={24} />
-                        </Marker>
-                      )}
-                    </FiFeMap>
-                  </View>
-                  <Button mode="contained-tonal" onPress={() => setMapModalVisible(true)}>
-                    Hely módosítása
-                  </Button>
-                </>
-              )}
+              <LocationPicker value={circle} onChange={setCircle} testID="request-location" />
             </View>
           </View>
         </List.Accordion>
@@ -521,25 +479,6 @@ const NewRequestForm = ({
         Kérés közzététele
       </Button>
 
-      <Portal>
-        <Modal
-          visible={mapModalVisible}
-          onDismiss={() => setMapModalVisible(false)}
-          style={{ alignItems: "center" }}
-          contentContainerStyle={[{ width: "90%", height: "90%" }]}
-          dismissableBackButton
-        >
-          <ThemedView style={containerStyle.containerStyle}>
-            <MapSelector
-              data={circle}
-              setData={setCircle}
-              setOpen={setMapModalVisible}
-              searchEnabled
-              markerOnly
-            />
-          </ThemedView>
-        </Modal>
-      </Portal>
     </>
   );
 };

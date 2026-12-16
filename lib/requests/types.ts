@@ -6,7 +6,7 @@ export type RequestItem =
 
 /**
  * Which slice of the requests the feed returns. Mirrors p_scope of requests_feed:
- *  - for_me: open, near me, not mine, and fits my interests or my bizniszek (only those)
+ *  - for_me: open, near me and not mine; the ones that fit my interests or bizniszek come first
  *  - all:    every open request
  *  - mine:   my own, open and solved
  *  - solved: archived (solved) requests

@@ -13,8 +13,7 @@ import NewRequestButton from "./NewRequestButton";
 /** The empty-state copy per slice of the kérések: what the user can do about it differs. */
 const EMPTY: Record<RequestScope, { title: string; hint: string }> = {
   all: { title: "Még nincs kérés.", hint: "Légy te az első, aki kér valamit a közösségtől!" },
-  // Not shown: the "Neked" slice has its own empty state (ForMeEmpty), which knows whether the
-  // user has anything to match the requests against.
+  // Not shown: the "Neked" slice has its own empty state (ForMeEmpty).
   for_me: { title: "", hint: "" },
   mine: { title: "Még nem kértél semmit.", hint: "Ha elakadtál valamivel, kérdezd meg a közösséget!" },
   solved: { title: "Még nincs megoldott kérés.", hint: "Itt jelennek meg az archivált kérések." },

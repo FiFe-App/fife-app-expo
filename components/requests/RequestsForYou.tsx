@@ -18,8 +18,8 @@ const STRIP_SIZE = 6;
 
 /**
  * "Kérések neked": the section under the FiFe Radar on the community screen. The server keeps
- * only the requests around the user that fit their interests or bizniszek, and a line under the
- * title says so. "Mind" opens the full list; an empty slice says what the user can do about it.
+ * it to the user's surroundings and puts the requests that fit their interests or bizniszek
+ * first; a line under the title says so. "Mind" opens the full list; an empty slice says what the user can do about it.
  */
 export const RequestsForYou = () => {
   const theme = useAppTheme();

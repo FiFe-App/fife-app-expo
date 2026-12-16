@@ -270,7 +270,10 @@ const MapSelector = ({
 
           </FiFeMap>
           <View style={{position:"absolute",top:80,width:"100%",alignItems:"center"}}>          
-            <Chip icon="map-marker"><ThemedText variant="labelSmall">Kattints a térképre hogy kiválassz egy pontot!</ThemedText></Chip>
+            <Chip 
+              icon={({ size }) => <Icon source="map-marker" size={size} color={theme.colors.onPrimary} />}>
+              <ThemedText variant="labelSmall" style={{color:theme.colors.onPrimary}}>Nyomj a térképre hogy kiválassz egy pontot!</ThemedText>
+            </Chip>
           </View>
           {!!circleSize && <View style={[styles.circleFixed, {
             width: circleSize,

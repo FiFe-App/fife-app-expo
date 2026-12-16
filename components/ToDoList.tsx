@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import Stitch from "@/components/Stitch";
 import { View } from "react-native";
-import { Icon, Portal, Surface, Text, TextInput, TouchableRipple } from "react-native-paper";
+import { Icon, IconButton, Portal, Surface, Text, TextInput, TouchableRipple } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { TaskItem } from "@/redux/store.type";
@@ -135,12 +135,14 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
                     alignItems: "center",
                     paddingVertical: Spacing.sm,
                     gap: Spacing.sm,
+                    flex:1,
                   }}
                 >
                   <Text
                     variant="bodyLarge"
                     style={{
-                      flexShrink: 1,
+                      flex: 1,
+                      minWidth: 0,
                       textDecorationLine: task.checked ? "line-through" : "none",
                       color: task.checked
                         ? theme.colors.onSurfaceVariant
@@ -150,13 +152,21 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
                     {task.title}
                   </Text>
                   {subtasks.length > 0 && (
-                    <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                    <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
                       {doneSubtasks}/{subtasks.length}
                     </Text>
                   )}
                   {task.remindAt && !task.checked && (
-                    <Icon source="bell-outline" size={16} color={theme.colors.onSurfaceVariant} />
+                    <Icon source="bell-outline" size={18} color={theme.colors.onSurfaceVariant} />
                   )}
+                  <IconButton
+                    icon="dots-vertical"
+                    size={18}
+                    iconColor={theme.colors.onSurfaceVariant}
+                    onPress={() => setSelectedId(task.id)}
+                    accessibilityLabel="Részletek"
+                    style={{ margin: 0 }}
+                  />
                 </View>
               </TouchableRipple>
             </View>

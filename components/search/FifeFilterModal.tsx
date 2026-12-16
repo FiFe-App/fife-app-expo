@@ -1,17 +1,18 @@
-import MapSelector from "@/components/MapSelector/MapSelector";
-import style from "@/components/styles";
-import { ThemedView } from "@/components/ThemedView";
+import { Spacing } from "@/constants/spacing";
 import { storeUserSearchParams } from "@/redux/reducers/usersReducer";
 import { RootState } from "@/redux/store";
-import { Modal, Portal } from "react-native-paper";
+import { Modal, Portal, Text } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
+import { Button } from "../Button";
+import { ModalCard, modalContainerStyle } from "../ModalCard";
+import LocationFilter from "./LocationFilter";
 
 interface FifeFilterModalProps {
   visible: boolean;
   onDismiss: () => void;
 }
 
-/** "Hol keresel?" for fifék: the place the FiFe Radar looks around. */
+/** "Hol keresel?" for fifék: the place the FiFe Radar looks around, or "Bárhol". */
 export const FifeFilterModal = ({ visible, onDismiss }: FifeFilterModalProps) => {
   const dispatch = useDispatch();
   const searchCircle = useSelector(
@@ -20,28 +21,18 @@ export const FifeFilterModal = ({ visible, onDismiss }: FifeFilterModalProps) =>
 
   return (
     <Portal>
-      <Modal
-        visible={visible}
-        onDismiss={onDismiss}
-        style={{ alignItems: "center" }}
-        contentContainerStyle={[{ width: "100%", height: "100%" }]}
-      >
-        <ThemedView style={style.containerStyle}>
-          <MapSelector
-            data={searchCircle}
-            setData={(sC) => {
-              if ((sC && "location" in sC && "radius" in sC) || sC == undefined) {
-                dispatch(storeUserSearchParams({ searchCircle: sC }));
-                onDismiss();
-              }
-            }}
-            searchEnabled
-            markerOnly
-            setOpen={(open) => {
-              if (!open) onDismiss();
-            }}
+      <Modal visible={visible} onDismiss={onDismiss} contentContainerStyle={modalContainerStyle}>
+        <ModalCard testID="fife-filter-modal" style={{ gap: Spacing.sm }}>
+          <Text variant="titleMedium">FiFék szűrése</Text>
+          {/* The only filter here, so a change applies at once; "Kész" just closes. */}
+          <LocationFilter
+            value={searchCircle}
+            onChange={(c) => dispatch(storeUserSearchParams({ searchCircle: c }))}
           />
-        </ThemedView>
+          <Button onPress={onDismiss} style={{ alignSelf: "flex-end" }}>
+            Kész
+          </Button>
+        </ModalCard>
       </Modal>
     </Portal>
   );

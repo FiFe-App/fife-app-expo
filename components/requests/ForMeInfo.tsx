@@ -13,15 +13,24 @@ import { ThemedText } from "../ThemedText";
 
 const INTERESTS_HREF = "/user/edit?tab=adatok";
 
-/** What the "Neked" slice is made of, in one line: the user should know why they see these. */
-export const FOR_ME_HINT = "Az érdeklődési köreid és a bizniszeid alapján válogatjuk.";
+/** How the "Neked" slice is ordered, in one line: the user should know why these come first. */
+export const FOR_ME_HINT =
+  "Az érdeklődési köreidhez és a megadott bizniszeidhez illő kérések előre kerülnek.";
+
+/** The same line for someone with nothing to order by: it asks for interests instead. */
+export const FOR_ME_HINT_NOTHING_TO_MATCH =
+  "Add meg, mi érdekel, és a hozzád illő kérések kerülnek előre.";
 
 /**
- * The line under "Kérések neked" telling the user the list is picked by their interests and
- * bizniszek. A tap opens the profile editor, where the interests are.
+ * The line under "Kérések neked" telling the user the requests that fit their interests and
+ * bizniszek come first. A tap opens the profile editor, where the interests are.
  */
 export const ForMeHint = () => {
   const theme = useAppTheme();
+  const interests = useSelector((state: RootState) => state.user.interests) ?? [];
+  const { hasBuziness, loading } = useHasBuziness();
+  const nothingToMatch = !loading && interests.length === 0 && !hasBuziness;
+
   return (
     <Pressable
       testID="requests-for-me-hint"
@@ -31,67 +40,37 @@ export const ForMeHint = () => {
     >
       <Icon size={14} color={theme.colors.onSurfaceVariant} source="information-outline" />
       <ThemedText variant="labelSmall" style={{ flex: 1, color: theme.colors.onSurfaceVariant }}>
-        {FOR_ME_HINT}
+        {nothingToMatch ? FOR_ME_HINT_NOTHING_TO_MATCH : FOR_ME_HINT}
       </ThemedText>
     </Pressable>
   );
 };
 
 /**
- * The empty "Neked" slice. With neither interests nor a biznisz there is nothing to match the
- * requests against, so it asks for one of them; otherwise it says nothing fits right now and
- * offers every request or asking for something.
+ * The empty "Neked" slice: the list is only ordered, not filtered, so empty means there is no
+ * open request around the user at all. It offers every request or asking for something.
  */
 export const ForMeEmpty = () => {
   const theme = useAppTheme();
   const dispatch = useDispatch();
-  const interests = useSelector((state: RootState) => state.user.interests) ?? [];
-  const { hasBuziness, loading } = useHasBuziness();
-
-  // Don't flash the "nothing to match" copy at someone with a dozen bizniszek.
-  if (loading && interests.length === 0) return null;
-
-  const nothingToMatch = interests.length === 0 && !hasBuziness;
 
   return (
     <View testID="requests-for-me-empty" style={{ alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.md }}>
       <View style={{height:40}}/>
-      {nothingToMatch ? (
-        <>
-          <ThemedText type="bold" style={{ textAlign: "center" }}>
-            Nem tudjuk, mi illik hozzád.
-          </ThemedText>
-          <ThemedText style={{ textAlign: "center", color: theme.colors.onSurfaceVariant }}>
-            Add meg, mi érdekel, vagy mutasd meg a bizniszedet, és ide gyűjtjük a hozzád illő
-            kéréseket.
-          </ThemedText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: Spacing.sm }}>
-            <Button mode="contained-tonal" icon="heart-outline" onPress={() => router.push(INTERESTS_HREF)}>
-              Érdeklődési körök
-            </Button>
-            <Button mode="contained-tonal" icon="store-plus-outline" onPress={() => router.push("/biznisz/new")}>
-              Új biznisz
-            </Button>
-          </View>
-        </>
-      ) : (
-        <>
-          <ThemedText type="bold" style={{ textAlign: "center" }}>
-            Most nincs hozzád illő kérés a környékeden.
-          </ThemedText>
-          <ThemedText style={{ textAlign: "center", color: theme.colors.onSurfaceVariant }}>
-            Bővítsd az érdeklődési köreidet, nézd meg az összes kérést, vagy kérj te valamit.
-          </ThemedText>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: Spacing.sm }}>
-            <Button mode="contained-tonal" onPress={() => router.push(searchHref("kerelem", { scope: "all" }))}>
-              Összes kérés
-            </Button>
-            <Button mode="contained-tonal" onPress={() => dispatch(openRequestComposer())}>
-              Kérj te valamit
-            </Button>
-          </View>
-        </>
-      )}
+      <ThemedText type="bold" style={{ textAlign: "center" }}>
+        Most nincs kérés a környékeden.
+      </ThemedText>
+      <ThemedText style={{ textAlign: "center", color: theme.colors.onSurfaceVariant }}>
+        Nézd meg az összes kérést, vagy kérj te valamit.
+      </ThemedText>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: Spacing.sm }}>
+        <Button mode="contained-tonal" onPress={() => router.push(searchHref("kerelem", { scope: "all" }))}>
+          Összes kérés
+        </Button>
+        <Button mode="contained-tonal" onPress={() => dispatch(openRequestComposer())}>
+          Kérj te valamit
+        </Button>
+      </View>
     </View>
   );
 };
