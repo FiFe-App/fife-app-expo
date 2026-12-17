@@ -711,6 +711,33 @@ export type Database = {
           },
         ]
       }
+      landing_comments: {
+        Row: {
+          author: string
+          client_hash: string | null
+          created_at: string
+          hidden: boolean
+          id: string
+          text: string
+        }
+        Insert: {
+          author: string
+          client_hash?: string | null
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          text: string
+        }
+        Update: {
+          author?: string
+          client_hash?: string | null
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          text?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           author: string
@@ -1453,6 +1480,15 @@ export type Database = {
       newsletter_unsubscribe: { Args: { p_email: string }; Returns: boolean }
       normalize_tag: { Args: { p_tag: string }; Returns: string }
       parse_app_version: { Args: { v: string }; Returns: number[] }
+      post_landing_comment: {
+        Args: { p_author: string; p_text: string }
+        Returns: {
+          author: string
+          created_at: string
+          id: string
+          text: string
+        }[]
+      }
       requests_feed: {
         Args: {
           p_interests?: string[]

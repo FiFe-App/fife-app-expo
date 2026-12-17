@@ -35,20 +35,20 @@ const fontConfig: Record<string, Partial<MD3Type>> = {
     lineHeight: isDesktop ? 48 : 32,
   },
   headlineSmall: {
-    fontFamily: "Piazzolla-Regular",
+    fontFamily: "Piazzolla-ExtraBold",
     fontSize: isDesktop ? 24 : 20,
     lineHeight: isDesktop ? 28 : 24,
     letterSpacing: 0,
   },
 
   headlineMedium: {
-    fontFamily: "Piazzolla-Light",
+    fontFamily: "Piazzolla-ExtraBold",
     letterSpacing: 0,
     fontSize: isDesktop ? 30 : 24,
   },
 
   headlineLarge: {
-    fontFamily: "Piazzolla",
+    fontFamily: "Piazzolla-ExtraBold",
     fontSize: isDesktop ? 32 : 28,
     letterSpacing: 0,
     lineHeight: 40,
