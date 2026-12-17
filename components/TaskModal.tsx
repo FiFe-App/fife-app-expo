@@ -389,13 +389,6 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
                     Keress rá
                   </Button>
                 </View>
-                <Button
-                  mode={task.checked ? "outlined" : "contained"}
-                  icon={task.checked ? "restore" : "check"}
-                  onPress={handleToggleDone}
-                >
-                  {task.checked ? "Visszanyitás" : "Elvégezve"}
-                </Button>
               </View>
             )}
           </View>

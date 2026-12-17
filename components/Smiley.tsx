@@ -9,7 +9,7 @@ const miModSmiley = require("@/assets/gifs/community_logo.gif");
 
 const Smiley = ({ style }: { style?: ViewStyle }) => {
   const size = useRef(new Animated.Value(1)).current;
-  const mode = useAppMode();
+  const mode = "en";//useAppMode();
 
   const handleGrow = () => {
     size.stopAnimation((currentValue: number) => {

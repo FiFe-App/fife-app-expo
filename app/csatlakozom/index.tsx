@@ -25,8 +25,7 @@ const Register = () => {
           Ez egy eszköz ami segít neked a mindennapokban
         </ThemedText>
         <ThemedText style={{ marginBottom: Spacing.md }}>
-          A FiFe App két részből áll. Az alsó kapcsolóval bármikor válthatsz
-          köztük:
+          A FiFe App két részből áll:
         </ThemedText>
         <View style={{ gap: Spacing.sm }}>
           <ModeCard mode="en" />
@@ -35,7 +34,7 @@ const Register = () => {
       </View>
       <View
         style={{
-          bottom: 0,
+          bottom: -0,
           left: 0,
           position: "absolute",
           width: "100%",

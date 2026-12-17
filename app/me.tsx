@@ -20,7 +20,7 @@ import { useAppTheme } from "@/assets/theme";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 /** Until the newest in_app_messages row has loaded, or when it sets none. */
-const DEFAULT_OPEN_ICON = "message-draw";
+const DEFAULT_OPEN_ICON = "help-circle-outline";
 
 export default function MeScreen() {
   const { uid } = useSelector((state: RootState) => state.user);
@@ -35,7 +35,7 @@ export default function MeScreen() {
       dispatch(
         setOptions([
           {
-            icon: "help",
+            icon: openIcon,
             onPress: () => dispatch(setInAppMessageVisible(true)),
             title: "Visszajelzés",
           },
