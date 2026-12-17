@@ -41,6 +41,7 @@ import ReportContentModal from "../user/ReportContentModal";
 import { DateSeparator } from "./DateSeparator";
 import { MessageActionsSheet } from "./MessageActionsSheet";
 import { MessageInput } from "./MessageInput";
+import { GifResult, isGiphyUrl } from "@/lib/chat/giphy";
 import { MessageItem } from "./MessageItem";
 import { ReplyPreview } from "./ReplyPreview";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
@@ -482,6 +483,34 @@ export default function GroupChatScreen() {
     setSending(false);
   };
 
+  const sendGif = async (gif: GifResult) => {
+    if (!myUid || !groupId || sending || !isMember || !isGiphyUrl(gif.url)) return;
+    setSending(true);
+
+    const { data, error } = await supabase
+      .from("group_chat_messages")
+      .insert({
+        group_id: groupId,
+        author: myUid,
+        text: "",
+        gif: gif.url,
+        reply_to: replyingTo?.id ?? null,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error sending group GIF:", error);
+      dispatch(addSnack({ title: "Az üzenet küldése nem sikerült." }));
+    } else if (data) {
+      loadProfiles([myUid]);
+      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [data, ...prev]));
+      setReplyingTo(null);
+    }
+
+    setSending(false);
+  };
+
   const deleteMessage = useCallback(async (message: GroupChatMessage) => {
     const { error } = await supabase.from("group_chat_messages").delete().eq("id", message.id);
     if (error) {
@@ -660,13 +689,15 @@ export default function GroupChatScreen() {
               images={NO_IMAGES}
               onImagesChange={() => {}}
               allowImage={false}
+              onSendGif={sendGif}
               disabled={sending}
             />
             {/* Room for the Én/Mi switch over the bottom bar; the keyboard covers the bar. */}
             <View style={{ height: keyboardHeight > 0 ? 0 : MODE_SWITCH_CLEARANCE }} />
           </>
         ) : (
-          <View style={styles.joinContainer}>
+          // The Én/Mi switch floats over the bottom of the screen: the button stays clear of it.
+          <View style={[styles.joinContainer, { paddingBottom: MODE_SWITCH_CLEARANCE + Spacing.sm }]}>
             <Text
               variant="bodySmall"
               style={[styles.joinHint, { color: theme.colors.onSurfaceVariant }]}

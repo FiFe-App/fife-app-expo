@@ -547,6 +547,7 @@ export type Database = {
         Row: {
           author: string
           created_at: string
+          gif: string | null
           group_id: string
           id: number
           reply_to: number | null
@@ -555,6 +556,7 @@ export type Database = {
         Insert: {
           author: string
           created_at?: string
+          gif?: string | null
           group_id: string
           id?: never
           reply_to?: number | null
@@ -563,6 +565,7 @@ export type Database = {
         Update: {
           author?: string
           created_at?: string
+          gif?: string | null
           group_id?: string
           id?: never
           reply_to?: number | null

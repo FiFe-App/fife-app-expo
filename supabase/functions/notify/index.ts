@@ -264,7 +264,7 @@ async function notifyGroupChatMembers(
     return;
   }
 
-  const preview = (record.text || "").slice(0, 100);
+  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "");
   const message = `${groupTitle} – ${senderName}: ${preview}`;
   await Promise.all(
     members.map((m) =>

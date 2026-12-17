@@ -1,5 +1,5 @@
 // GIF search for the chat, backed by GIPHY. The key comes from
-// EXPO_PUBLIC_GIPHY_API_KEY; without it the GIF button is hidden.
+// EXPO_PUBLIC_GIPHY_API_KEY; without it the picker says GIF search is not set up.
 
 const GIPHY_API = "https://api.giphy.com/v1/gifs";
 const PAGE_SIZE = 24;

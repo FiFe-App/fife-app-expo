@@ -1,6 +1,6 @@
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
-import { GifResult, isGifSearchAvailable } from "@/lib/chat/giphy";
+import { GifResult } from "@/lib/chat/giphy";
 import { MAX_MESSAGE_IMAGES } from "@/lib/chat/messageImages";
 import { Image } from "expo-image";
 import * as ExpoImagePicker from "expo-image-picker";
@@ -36,7 +36,7 @@ export function MessageInput({
   const [showGifs, setShowGifs] = useState(false);
   const canSend = !!value.trim() || images.length > 0;
   const remaining = MAX_MESSAGE_IMAGES - images.length;
-  const showGifButton = !!onSendGif && isGifSearchAvailable();
+  const showGifButton = !!onSendGif;
 
   const handleSend = () => {
     if (canSend) {

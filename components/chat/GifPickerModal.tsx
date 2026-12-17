@@ -1,7 +1,7 @@
 import { KeyboardAwareModal } from "@/components/KeyboardAwareModal";
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
-import { fetchGifs, GifResult } from "@/lib/chat/giphy";
+import { fetchGifs, GifResult, isGifSearchAvailable } from "@/lib/chat/giphy";
 import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -130,7 +130,11 @@ export function GifPickerModal({ visible, onDismiss, onPick }: GifPickerModalPro
             ListEmptyComponent={
               loading ? null : (
                 <Text style={styles.empty}>
-                  {error ? "Nem sikerült betölteni a GIF-eket." : "Nincs találat."}
+                  {!isGifSearchAvailable()
+                    ? "A GIF-keresés még nincs beállítva ebben az appváltozatban."
+                    : error
+                      ? "Nem sikerült betölteni a GIF-eket."
+                      : "Nincs találat."}
                 </Text>
               )
             }

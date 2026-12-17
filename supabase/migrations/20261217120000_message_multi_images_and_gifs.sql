@@ -67,3 +67,12 @@ USING (
     )
   )
 );
+
+-- Group chats take GIFs too (pictures are still 1:1 only).
+ALTER TABLE public.group_chat_messages
+  ADD COLUMN gif text;
+
+ALTER TABLE public.group_chat_messages
+  ADD CONSTRAINT group_chat_messages_gif_giphy CHECK (
+    gif IS NULL OR gif ~ '^https://(media[0-9]*|i)\.giphy\.com/[A-Za-z0-9_./?=&%-]+$'
+  );
