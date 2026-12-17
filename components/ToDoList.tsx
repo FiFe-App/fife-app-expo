@@ -24,19 +24,11 @@ interface ToDoListProps {
 }
 
 export default function ToDoList({ onInputFocus }: ToDoListProps) {
-  const theme = useAppTheme();
   const dispatch = useDispatch();
   const tasks = useSelector((state: RootState) => state.user.tasks) ?? [];
   useExpireTaskReminders();
-  // Tasks already checked at mount stay hidden; ones checked during this
-  // session stay in place.
-  const [hiddenIds] = useState(() =>
-    tasks.filter((task) => task.checked).map((task) => task.id),
-  );
-  const [newTitle, setNewTitle] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [helpSearchOpen, setHelpSearchOpen] = useState(false);
-  const inputContainerRef = useRef<View>(null);
 
   const handleToggle = (task: TaskItem) => {
     dispatch(toggleTask(task.id));
@@ -47,18 +39,63 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
     }
   };
 
+  return (
+    <>
+      <ToDoListView
+        tasks={tasks}
+        onToggle={handleToggle}
+        onAdd={(task) => dispatch(addTask(task))}
+        onOpen={setSelectedId}
+        onInputFocus={onInputFocus}
+      />
+      <Portal>
+        <TaskModal
+          taskId={selectedId}
+          onDismiss={() => setSelectedId(null)}
+          onAskForHelp={() => {
+            setSelectedId(null);
+            setHelpSearchOpen(true);
+          }}
+        />
+        <LustaSearchSheet visible={helpSearchOpen} onDismiss={() => setHelpSearchOpen(false)} />
+      </Portal>
+    </>
+  );
+}
+
+interface ToDoListViewProps extends ToDoListProps {
+  tasks: TaskItem[];
+  onToggle: (task: TaskItem) => void;
+  onAdd: (task: TaskItem) => void;
+  /** Opens a task's details; without it a tap on the row ticks the task. */
+  onOpen?: (id: string) => void;
+}
+
+/**
+ * The list itself, with no storage of its own: it shows the tasks it is given
+ * and reports ticks and new tasks. The landing page drives it with local state
+ * as a live demo.
+ */
+export function ToDoListView({ tasks, onToggle, onAdd, onOpen, onInputFocus }: ToDoListViewProps) {
+  const theme = useAppTheme();
+  // Tasks already checked at mount stay hidden; ones checked during this
+  // session stay in place.
+  const [hiddenIds] = useState(() =>
+    tasks.filter((task) => task.checked).map((task) => task.id),
+  );
+  const [newTitle, setNewTitle] = useState("");
+  const inputContainerRef = useRef<View>(null);
+
   const visibleTasks = tasks.filter((task) => !hiddenIds.includes(task.id));
 
   const handleAdd = () => {
     const title = newTitle.trim();
     if (!title) return;
-    dispatch(
-      addTask({
-        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-        title,
-        checked: false,
-      }),
-    );
+    onAdd({
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      title,
+      checked: false,
+    });
     setNewTitle("");
   };
 
@@ -112,7 +149,7 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
               style={{ flexDirection: "row", alignItems: "center", gap: Spacing.xs }}
             >
               <TouchableRipple
-                onPress={() => handleToggle(task)}
+                onPress={() => onToggle(task)}
                 accessibilityLabel={task.checked ? "Visszanyitás" : "Kipipálás"}
                 borderless
                 style={{ borderRadius: BorderRadius.xl, padding: Spacing.xs }}
@@ -125,7 +162,7 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
               </TouchableRipple>
               {/* The row opens the task; only the icon ticks it off. */}
               <TouchableRipple
-                onPress={() => setSelectedId(task.id)}
+                onPress={() => (onOpen ? onOpen(task.id) : onToggle(task))}
                 accessibilityLabel={task.title}
                 style={{ flex: 1, borderRadius: BorderRadius.sm }}
               >
@@ -159,14 +196,16 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
                   {task.remindAt && !task.checked && (
                     <Icon source="bell-outline" size={18} color={theme.colors.onSurfaceVariant} />
                   )}
-                  <IconButton
-                    icon="dots-vertical"
-                    size={18}
-                    iconColor={theme.colors.onSurfaceVariant}
-                    onPress={() => setSelectedId(task.id)}
-                    accessibilityLabel="Részletek"
-                    style={{ margin: 0 }}
-                  />
+                  {onOpen && (
+                    <IconButton
+                      icon="dots-vertical"
+                      size={18}
+                      iconColor={theme.colors.onSurfaceVariant}
+                      onPress={() => onOpen(task.id)}
+                      accessibilityLabel="Részletek"
+                      style={{ margin: 0 }}
+                    />
+                  )}
                 </View>
               </TouchableRipple>
             </View>
@@ -174,17 +213,6 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
         })}
         <Stitch />
       </Surface>
-      <Portal>
-        <TaskModal
-          taskId={selectedId}
-          onDismiss={() => setSelectedId(null)}
-          onAskForHelp={() => {
-            setSelectedId(null);
-            setHelpSearchOpen(true);
-          }}
-        />
-        <LustaSearchSheet visible={helpSearchOpen} onDismiss={() => setHelpSearchOpen(false)} />
-      </Portal>
     </View>
   );
 }

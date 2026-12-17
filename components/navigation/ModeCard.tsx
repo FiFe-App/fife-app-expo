@@ -12,13 +12,13 @@ import { enModeIcon, miModeIcon } from "./modeIcons";
 export const MODE_COPY: Record<AppMode, { name: string; title: string; text: string }> = {
   en: {
     name: "Én",
-    title: "A saját tered",
-    text: "Csak a tiéd. Amit itt csinálsz, azt senki más nem látja.",
+    title: "Offline",
+    text: "A saját személyes tered. Amit itt csinálsz, azt senki más nem látja.\nVezetheted a naplódat és a feladataidat.",
   },
   mi: {
     name: "Mi",
-    title: "A közösség",
-    text: "Itt más felhasználókkal találkozhatsz: a környékeden élőkkel, segítőkkel.",
+    title: "Online",
+    text: "Itt mások tartalmával találkozhatsz: a környékeden élőkkel, kérdéseikkel és bizniszeikkel.",
   },
 };
 

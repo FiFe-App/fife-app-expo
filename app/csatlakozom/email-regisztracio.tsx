@@ -324,7 +324,13 @@ export default function Index() {
                 />
               }
             />
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: Spacing.lg }}>
+            <HelperText type="info" style={{ paddingHorizontal: 0, marginTop: Spacing.lg  }}>
+              A FiFe appon nulla tolerancia van a sértő, bántó vagy törvénybe ütköző
+              tartalommal és a bántalmazó felhasználókkal szemben. A jelentéseket
+              24 órán belül kivizsgáljuk, a tartalmat eltávolítjuk, a szabályszegő
+              felhasználót pedig kizárjuk.
+            </HelperText>
+            <View style={{ flexDirection: "row", alignItems: "center"}}>
               <Checkbox.Android
                 onPress={() => toggleAcceptConditions()}
                 status={acceptConditions ? "checked" : "unchecked"}
@@ -349,14 +355,7 @@ export default function Index() {
                 {"."}          
               </ThemedText>
             </View>
-            <HelperText type="info" style={{ paddingHorizontal: 0 }}>
-              A FiFe appon nulla tolerancia van a sértő, bántó vagy törvénybe ütköző
-              tartalommal és a bántalmazó felhasználókkal szemben. A jelentéseket
-              24 órán belül kivizsgáljuk, a tartalmat eltávolítjuk, a szabályszegő
-              felhasználót pedig kizárjuk.
-            </HelperText>
           </View>
-        </ScrollView>
         <View style={{ maxWidth: 400, width: "100%" }}>
           <Button
             mode="contained"
@@ -390,6 +389,7 @@ export default function Index() {
             </ThemedView>
           )}
         </View>
+        </ScrollView>
       </ThemedView>
     </KeyboardAvoidingView>
   );

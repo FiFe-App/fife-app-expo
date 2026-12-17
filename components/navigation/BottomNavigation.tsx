@@ -202,7 +202,6 @@ const BottomNavigation = () => {
     switchMode();
   };
 
-  const totalUnread = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
   const accent = mode === "mi" ? theme.colors.tertiary : theme.colors.secondary;
   const activePillBg = modeTokens[mode][theme.dark ? "dark" : "light"].switchActive;
 
