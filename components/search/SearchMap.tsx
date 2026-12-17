@@ -30,8 +30,13 @@ interface SearchMapProps {
   card?: ReactNode;
   onSearchHere?: (area: MapArea) => void;
   searchHereLoading?: boolean;
-  /** The picked pin: the map moves so it sits in the top centre, clear of the card below. */
-  focusOn?: { latitude: number; longitude: number } | null;
+  /**
+   * The picked pin: the map moves so it sits in the top centre, clear of the card below. It moves
+   * once per pick (a new `key`), not when the pin's drawn place changes: a fife pin is spread off
+   * its neighbours anew after every zoom, and following that flew the map back to the pick after
+   * each move the user made, while the re-laid pins were being replaced (which left ghost pins).
+   */
+  focusOn?: { key: string | number; latitude: number; longitude: number } | null;
   /** What the map shows and how big it is, after each move: pins are spread out by it. */
   onViewportChange?: (viewport: MapViewport) => void;
   /**
@@ -96,10 +101,10 @@ export const SearchMap = ({
   // A picked pin goes to the top centre of the map, and the map comes close to it (never further
   // out than the user already was): the map's centre is put south of the pin, so the pin lands in
   // the upper part, above the card.
-  const focusLatitude = focusOn?.latitude;
-  const focusLongitude = focusOn?.longitude;
+  const focusKey = focusOn?.key ?? null;
   useEffect(() => {
-    if (focusLatitude == null || focusLongitude == null) return;
+    if (focusKey == null || !focusOn) return;
+    const { latitude: focusLatitude, longitude: focusLongitude } = focusOn;
     const region = regionRef.current;
     const currentLatitudeDelta = region?.latitudeDelta ?? 0.02;
     const latitudeDelta = Math.min(currentLatitudeDelta, FOCUS_LATITUDE_DELTA);
@@ -111,9 +116,10 @@ export const SearchMap = ({
       latitudeDelta,
       longitudeDelta,
     });
-    // animateTo only touches refs
+    // Only a new pick moves the map (focusOn is read as it is at the pick); animateTo only
+    // touches refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusLatitude, focusLongitude]);
+  }, [focusKey]);
 
   // A cluster's area, shown whole with a margin, in the map's own proportions.
   const zoomRequest = zoomTo?.request;

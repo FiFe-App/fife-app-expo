@@ -384,7 +384,9 @@ export default function SearchScreen() {
             <BuzinessPin selected={buziness.id === selectedId} />
           </PinMarker>
         )),
-        focusOn: selected ? { latitude: selected.latitude, longitude: selected.longitude } : null,
+        focusOn: selected
+          ? { key: selected.buziness.id, latitude: selected.latitude, longitude: selected.longitude }
+          : null,
         card: selected ? <BuzinessItem data={selected.buziness} /> : undefined,
         loading: buzinessLoading,
         searchHere: (area: { latitude: number; longitude: number; radius: number }) => {
@@ -460,9 +462,9 @@ export default function SearchScreen() {
           ...(selectionRing ? [selectionRing] : []),
         ],
         focusOn: selected
-          ? at(selected)
+          ? { key: selected.id, ...at(selected) }
           : selectedCluster
-            ? { latitude: selectedCluster.latitude, longitude: selectedCluster.longitude }
+            ? { key: selectedCluster.id, latitude: selectedCluster.latitude, longitude: selectedCluster.longitude }
             : null,
         card: selected ? (
           <UserItem data={selected} />
@@ -507,7 +509,9 @@ export default function SearchScreen() {
           <RequestPin selected={request.id === selectedId} solved={request.status === "solved"} />
         </PinMarker>
       )),
-      focusOn: selected ? { latitude: selected.lat as number, longitude: selected.long as number } : null,
+      focusOn: selected
+        ? { key: selected.id, latitude: selected.lat as number, longitude: selected.long as number }
+        : null,
       card: selected ? (
         <RequestCard
           data={selected}
