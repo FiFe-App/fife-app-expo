@@ -264,7 +264,7 @@ async function notifyGroupChatMembers(
     return;
   }
 
-  const preview = (record.text || "").slice(0, 100);
+  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "");
   const message = `${groupTitle} – ${senderName}: ${preview}`;
   await Promise.all(
     members.map((m) =>
@@ -729,9 +729,18 @@ Deno.serve(async (req) => {
             .eq("id", record.author)
             .maybeSingle();
           const senderName = authorRes.data?.full_name || "Valaki";
+          const imageCount = Array.isArray(record.images) && record.images.length > 0
+            ? record.images.length
+            : record.image ? 1 : 0;
           const preview =
             (record.text || "").slice(0, 100) ||
-            (record.image ? "📷 Képet küldött" : "");
+            (record.gif
+              ? "GIF-et küldött"
+              : imageCount > 1
+                ? `📷 ${imageCount} képet küldött`
+                : imageCount === 1
+                  ? "📷 Képet küldött"
+                  : "");
           const message = `${senderName}: ${preview}`;
           await sendNotification(supabase, record.to, message, {
             subject: `${senderName} üzenetet küldött!`,

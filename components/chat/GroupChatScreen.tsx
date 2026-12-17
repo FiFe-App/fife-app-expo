@@ -41,6 +41,7 @@ import ReportContentModal from "../user/ReportContentModal";
 import { DateSeparator } from "./DateSeparator";
 import { MessageActionsSheet } from "./MessageActionsSheet";
 import { MessageInput } from "./MessageInput";
+import { GifResult, isGiphyUrl } from "@/lib/chat/giphy";
 import { MessageItem } from "./MessageItem";
 import { ReplyPreview } from "./ReplyPreview";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
@@ -49,6 +50,7 @@ import { useKeyboardHeight } from "@/components/KeyboardAwareModal";
 type AuthorProfile = Pick<Tables<"profiles">, "id" | "full_name" | "username" | "avatar_url">;
 type Member = { user_id: string; joined_at: string; profiles: AuthorProfile | null };
 
+const NO_IMAGES: never[] = [];
 const PAGE_SIZE = 30;
 
 /** Messages further apart than this get extra breathing room between them. */
@@ -481,6 +483,34 @@ export default function GroupChatScreen() {
     setSending(false);
   };
 
+  const sendGif = async (gif: GifResult) => {
+    if (!myUid || !groupId || sending || !isMember || !isGiphyUrl(gif.url)) return;
+    setSending(true);
+
+    const { data, error } = await supabase
+      .from("group_chat_messages")
+      .insert({
+        group_id: groupId,
+        author: myUid,
+        text: "",
+        gif: gif.url,
+        reply_to: replyingTo?.id ?? null,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error sending group GIF:", error);
+      dispatch(addSnack({ title: "Az üzenet küldése nem sikerült." }));
+    } else if (data) {
+      loadProfiles([myUid]);
+      setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [data, ...prev]));
+      setReplyingTo(null);
+    }
+
+    setSending(false);
+  };
+
   const deleteMessage = useCallback(async (message: GroupChatMessage) => {
     const { error } = await supabase.from("group_chat_messages").delete().eq("id", message.id);
     if (error) {
@@ -490,7 +520,9 @@ export default function GroupChatScreen() {
     setMessages((prev) => prev.filter((m) => m.id !== message.id));
   }, []);
 
-  // Shown right away, put back if the server says no.
+  // Shown right away, put back if the server says no. One change per message at
+  // a time, so quick repeated double taps cannot race each other.
+  const heartsInFlight = useRef(new Set<number>());
   const toggleHeart = useCallback(
     async (message: GroupChatMessage) => {
       if (!myUid || !groupId) return;
@@ -499,26 +531,32 @@ export default function GroupChatScreen() {
         return;
       }
 
-      if (hearts.get(message.id)?.has(myUid)) {
-        removeHeart(message.id, myUid);
-        const { error } = await supabase
-          .from("group_chat_message_hearts")
-          .delete()
-          .eq("message_id", message.id)
-          .eq("user_id", myUid);
-        if (error) {
-          console.error("Error removing heart:", error);
-          addHeart(message.id, myUid);
-        }
-      } else {
-        addHeart(message.id, myUid);
-        const { error } = await supabase
-          .from("group_chat_message_hearts")
-          .insert({ message_id: message.id, user_id: myUid, group_id: groupId });
-        if (error) {
-          console.error("Error adding heart:", error);
+      if (heartsInFlight.current.has(message.id)) return;
+      heartsInFlight.current.add(message.id);
+      try {
+        if (hearts.get(message.id)?.has(myUid)) {
           removeHeart(message.id, myUid);
+          const { error } = await supabase
+            .from("group_chat_message_hearts")
+            .delete()
+            .eq("message_id", message.id)
+            .eq("user_id", myUid);
+          if (error) {
+            console.error("Error removing heart:", error);
+            addHeart(message.id, myUid);
+          }
+        } else {
+          addHeart(message.id, myUid);
+          const { error } = await supabase
+            .from("group_chat_message_hearts")
+            .insert({ message_id: message.id, user_id: myUid, group_id: groupId });
+          if (error) {
+            console.error("Error adding heart:", error);
+            removeHeart(message.id, myUid);
+          }
         }
+      } finally {
+        heartsInFlight.current.delete(message.id);
       }
     },
     [myUid, groupId, isMember, hearts, addHeart, removeHeart, dispatch],
@@ -613,6 +651,7 @@ export default function GroupChatScreen() {
                   }
                   hearted={heartCount > 0}
                   heartCount={heartCount}
+                  heartedByMe={!!myUid && !!hearts.get(item.id)?.has(myUid)}
                   onToggleHeart={() => toggleHeart(item)}
                   onLongPress={() => setActionsMessage(item)}
                   onSwipeReply={isMember ? () => setReplyingTo(item) : undefined}
@@ -656,16 +695,18 @@ export default function GroupChatScreen() {
               value={draft}
               onChangeText={setDraft}
               onSend={sendMessage}
-              image={null}
-              onImageChange={() => {}}
+              images={NO_IMAGES}
+              onImagesChange={() => {}}
               allowImage={false}
+              onSendGif={sendGif}
               disabled={sending}
             />
             {/* Room for the Én/Mi switch over the bottom bar; the keyboard covers the bar. */}
             <View style={{ height: keyboardHeight > 0 ? 0 : MODE_SWITCH_CLEARANCE }} />
           </>
         ) : (
-          <View style={styles.joinContainer}>
+          // The Én/Mi switch floats over the bottom of the screen: the button stays clear of it.
+          <View style={[styles.joinContainer, { paddingBottom: MODE_SWITCH_CLEARANCE + Spacing.sm }]}>
             <Text
               variant="bodySmall"
               style={[styles.joinHint, { color: theme.colors.onSurfaceVariant }]}
@@ -761,6 +802,15 @@ export default function GroupChatScreen() {
       <MessageActionsSheet
         visible={!!actionsMessage}
         onDismiss={() => setActionsMessage(null)}
+        hearted={!!actionsMessage && !!myUid && !!hearts.get(actionsMessage.id)?.has(myUid)}
+        onToggleHeart={
+          actionsMessage && isMember
+            ? () => {
+                toggleHeart(actionsMessage);
+                setActionsMessage(null);
+              }
+            : undefined
+        }
         onDelete={
           actionsMessage && actionsMessage.author === myUid
             ? () => {

@@ -16,7 +16,7 @@ export function GroupChatListItem({ summary, unread = false }: GroupChatListItem
   const { group, lastMessage, lastMessageAuthorName, memberCount, isMember } = summary;
 
   const preview = lastMessage
-    ? `${lastMessageAuthorName ? `${lastMessageAuthorName}: ` : ""}${lastMessage.text}`
+    ? `${lastMessageAuthorName ? `${lastMessageAuthorName}: ` : ""}${lastMessage.text || (lastMessage.gif ? "GIF" : "")}`
     : isMember
       ? "Még nincs üzenet, írj elsőként!"
       : "Nyilvános csoport, csatlakozz!";
