@@ -6,7 +6,7 @@ import { useSignedUrls } from "@/hooks/useSignedUrls";
 import { RootState } from "@/redux/store";
 import { Image } from "expo-image";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, View, StyleSheet } from "react-native";
+import { Animated, Pressable, View, StyleSheet } from "react-native";
 import { ActivityIndicator, Card, Icon, Text, useTheme } from "react-native-paper";
 import { useSelector } from "react-redux";
 import ProfileImage from "../ProfileImage";
@@ -24,7 +24,9 @@ type AuthorProfile = Pick<Tables<"profiles">, "id" | "full_name" | "username" | 
 
 const AUTHOR_AVATAR_SIZE = 32;
 
-const DOUBLE_TAP_DELAY = 250;
+/** Two taps closer than this are a double tap (the platforms' own window is ~300 ms). */
+const DOUBLE_TAP_DELAY = 300;
+const HEART_COLOR = "#e0245e";
 
 const MESSAGE_IMAGES_BUCKET = "messageImages";
 /** Width of the picture area in a bubble. */
@@ -38,8 +40,10 @@ interface MessageItemProps {
   selected: boolean;
   onPress: () => void;
   hearted: boolean;
-  /** Group chats: how many people hearted it; shown next to the heart when more than one. */
+  /** How many people hearted it; shown next to the heart when more than one. */
   heartCount?: number;
+  /** Whether my own heart is on it: a double tap then takes it back, without the heart pop. */
+  heartedByMe?: boolean;
   onToggleHeart: () => void;
   /** Opens the message's actions; leave it out when there are none to offer. */
   onLongPress?: () => void;
@@ -69,6 +73,7 @@ export function MessageItem({
   onPress,
   hearted,
   heartCount,
+  heartedByMe = hearted,
   onToggleHeart,
   onLongPress,
   onSwipeReply,
@@ -87,7 +92,8 @@ export function MessageItem({
   const authorName = author?.full_name || author?.username || "Ismeretlen";
 
   const tapTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const didLongPressRef = useRef(false);
+  // The big heart that pops over the bubble when a double tap hearts it.
+  const [heartPop] = useState(() => new Animated.Value(0));
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const imagePaths = getMessageImagePaths(message);
@@ -102,14 +108,17 @@ export function MessageItem({
 
   // A double tap hearts the message wherever it lands, pictures included; a
   // single tap does `onSingleTap` (show the time, or open the picture).
+  // (No press follows a long press: the platforms leave it out themselves. A
+  // guard here for it used to stay set and swallow the next tap, so the
+  // double tap after a long press never came through.)
   const handlePress = (onSingleTap: () => void = onPress) => {
-    if (didLongPressRef.current) {
-      didLongPressRef.current = false;
-      return;
-    }
     if (tapTimeout.current) {
       clearTimeout(tapTimeout.current);
       tapTimeout.current = null;
+      if (!heartedByMe) {
+        heartPop.setValue(0);
+        Animated.timing(heartPop, { toValue: 1, duration: 700, useNativeDriver: true }).start();
+      }
       onToggleHeart();
     } else {
       tapTimeout.current = setTimeout(() => {
@@ -124,7 +133,6 @@ export function MessageItem({
       clearTimeout(tapTimeout.current);
       tapTimeout.current = null;
     }
-    didLongPressRef.current = true;
     onLongPress?.();
   };
 
@@ -239,15 +247,35 @@ export function MessageItem({
             )}
           </Card.Content>
         </Card>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.heartPop,
+            {
+              opacity: heartPop.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+              transform: [
+                {
+                  scale: heartPop.interpolate({
+                    inputRange: [0, 0.25, 0.4, 1],
+                    outputRange: [0.3, 1.25, 1, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <Icon source="heart" size={48} color={HEART_COLOR} />
+        </Animated.View>
         {hearted && (
           <View
+            testID="message-heart"
             style={[
               styles.heartBadge,
               isMyMessage ? { right: 4 } : { left: 4 },
               { backgroundColor: theme.colors.surface },
             ]}
           >
-            <Icon source="heart" size={14} color="#e0245e" />
+            <Icon source="heart" size={14} color={HEART_COLOR} />
             {!!heartCount && heartCount > 1 && (
               <Text variant="labelSmall" style={[styles.heartCount, { color: theme.colors.onSurface }]}>
                 {heartCount}
@@ -507,6 +535,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
+  },
+  heartPop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
   },
   heartCount: {
     marginLeft: 2,
