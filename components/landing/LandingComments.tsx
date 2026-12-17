@@ -33,6 +33,7 @@ export function LandingComments() {
   const { width } = useWindowDimensions();
   const columns = width > 900 ? 3 : width > 600 ? 2 : 1;
   const wide = width > 700;
+  const align = wide ? "left" : "center";
 
   const [comments, setComments] = useState<LandingComment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +91,7 @@ export function LandingComments() {
   return (
     <View style={{ gap: Spacing.lg }}>
       <View style={{ gap: 2 }}>
-        <Text variant="headlineSmall" style={{ fontWeight: "700" }}>
+        <Text variant="headlineSmall" style={{ fontWeight: "700", textAlign: align }}>
           Fifék így nyilatkoztak...
         </Text>
       </View>
@@ -132,7 +133,7 @@ export function LandingComments() {
         </View>
       ) : (
         !loading && (
-          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: align }}>
             Még nem érkezett üzenet. Legyél te az első!
           </Text>
         )
@@ -148,7 +149,7 @@ export function LandingComments() {
         )
       )}
 
-        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: align }}>
           Hagyd itt a gondolataid!
         </Text>
       <View style={{ gap: 2 }}>
@@ -195,7 +196,7 @@ export function LandingComments() {
             loading={sending}
             disabled={!canSend}
             compact
-            style={{ borderRadius: 999, alignSelf: wide ? "center" : "flex-end" }}
+            style={{ borderRadius: 999, alignSelf: "center" }}
           >
             Küldés
           </Button>

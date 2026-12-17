@@ -300,6 +300,17 @@ function RootContent() {
       dispatch(setStatusBarColor(theme.colors.surface));
   }, [isDarkMode, theme.colors.background, theme.colors.surface, bottomBarColor, dispatch, pathname]);
 
+  // On web the app lives in a scroller inside <body>. Mobile browsers show the
+  // page's own background wherever their bars collapse or float while scrolling,
+  // so paint it in the app's colour rather than +html.tsx's OS-based default,
+  // which would flash black at the bottom for a dark-mode phone on a light app.
+  const pageBackground = statusBarColor || theme.colors.background;
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    document.documentElement.style.backgroundColor = pageBackground;
+    document.body.style.backgroundColor = pageBackground;
+  }, [pageBackground]);
+
   // A blocked build never reaches the router: an old client talking to a
   // backend it no longer matches is exactly what the gate exists to stop.
   if (versionGate.blocked) {

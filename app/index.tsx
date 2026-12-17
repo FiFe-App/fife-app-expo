@@ -103,23 +103,33 @@ const Hero = () => {
           gap: wide ? 48 : Spacing.xxl,
         }}
       >
-        <View style={{ flex: wide ? 1 : undefined, minWidth: 0, width: "100%", gap: Spacing.lg, zIndex: 2 }}>
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            minWidth: 0,
+            width: "100%",
+            gap: Spacing.lg,
+            zIndex: 2,
+            alignItems: wide ? "stretch" : "center",
+          }}
+        >
           <Text
             variant={wide ? "displayLarge" : "displaySmall"}
-            style={{ fontWeight: "700" }}
+            style={{ fontWeight: "700", textAlign: wide ? "left" : "center" }}
           >
             Közösségi oldal, ami törődik veled.
           </Text>
-          <Text variant="headlineSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          <Text
+            variant="headlineSmall"
+            style={{ color: theme.colors.onSurfaceVariant, textAlign: wide ? "left" : "center" }}
+          >
             Segítség a zsebedben
           </Text>
           <View
-            style={{
-              flexDirection: wide ? "row" : "column",
-              flexWrap: "wrap",
-              gap: Spacing.md,
-              marginTop: Spacing.sm,
-            }}
+            style={[
+              { flexDirection: wide ? "row" : "column", flexWrap: "wrap", gap: Spacing.md, marginTop: Spacing.sm },
+              !wide && styles.narrowActions,
+            ]}
           >
             <Link asChild href="https://play.google.com/store/apps/details?id=com.fife.app">
               <Button type="secondary" big style={styles.pill}>
@@ -132,7 +142,7 @@ const Hero = () => {
               </Button>
             </Link>
           </View>
-          <View style={styles.trustRow}>
+          <View style={[styles.trustRow, !wide && { justifyContent: "center" }]}>
             {TRUST_POINTS.map((p, i) => (
               <Fragment key={p}>
                 {i > 0 && (
@@ -238,9 +248,17 @@ const ModeSection = ({ mode, title, body, features, visual, visualFirst }: ModeS
   const copy = MODE_COPY[mode];
   const bandColor = mode === "en" ? `${switchActive}${theme.dark ? "66" : "73"}` : theme.colors.background;
 
+  const align = wide ? "left" : "center";
   const text = (
-    <View style={{ flex: wide ? 1 : undefined, gap: Spacing.lg, maxWidth: wide ? 460 : undefined }}>
-      <View style={[styles.modeChip, { backgroundColor: switchActive }]}>
+    <View
+      style={{
+        flex: wide ? 1 : undefined,
+        gap: Spacing.lg,
+        maxWidth: wide ? 460 : undefined,
+        alignItems: wide ? "stretch" : "center",
+      }}
+    >
+      <View style={[styles.modeChip, { backgroundColor: switchActive }, !wide && { alignSelf: "center" }]}>
         <SvgXml xml={mode === "en" ? enModeIcon : miModeIcon} width={mode === "en" ? 20 : 24} height={20} />
         <Text variant="labelLarge" style={{ color: accent, fontWeight: "700" }}>
           {copy.name}
@@ -249,11 +267,14 @@ const ModeSection = ({ mode, title, body, features, visual, visualFirst }: ModeS
           · {copy.title}
         </Text>
       </View>
-      <Text variant={wide ? "displaySmall" : "headlineLarge"}>{title}</Text>
-      <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+      <Text variant={wide ? "displaySmall" : "headlineLarge"} style={{ textAlign: align }}>
+        {title}
+      </Text>
+      <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant, textAlign: align }}>
         {body}
       </Text>
-      <View style={{ gap: Spacing.sm }}>
+      {/* Centred as a block on phones; the bullets themselves stay in a straight line. */}
+      <View style={{ gap: Spacing.sm, alignSelf: wide ? "stretch" : "center" }}>
         {features.map((f) => (
           <View key={f} style={styles.featureRow}>
             <View style={[styles.featureDot, { backgroundColor: "black" }]} />
@@ -403,18 +424,28 @@ const Banner = () => {
           width: "100%",
           maxWidth: 1000,
           flexDirection: isDesktop ? "row" : "column",
-          alignItems: isDesktop ? "center" : "flex-start",
+          alignItems: "center",
           justifyContent: "space-between",
           gap: Spacing.xl,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.lg, flexShrink: 1 }}>
+        <View
+          style={{
+            flexDirection: isDesktop ? "row" : "column",
+            alignItems: "center",
+            gap: Spacing.lg,
+            flexShrink: 1,
+          }}
+        >
           <Image
             source={require("@/assets/images/Slimey.png")}
             style={{ width: 56, height: 56 }}
             contentFit="contain"
           />
-          <Text variant={isDesktop ? "headlineLarge" : "displaySmall"} style={{ flexShrink: 1 }}>
+          <Text
+            variant={isDesktop ? "headlineLarge" : "headlineMedium"}
+            style={{ flexShrink: 1, textAlign: isDesktop ? "left" : "center" }}
+          >
             Csatlakozz egy innovatív közösséghez!
           </Text>
         </View>
@@ -428,28 +459,37 @@ const Banner = () => {
   );
 };
 const AboutMe = () => {
-  const { isDesktop } = useBreakpoint();
+  const { isDesktop, screenPadding } = useBreakpoint();
+  const { width } = useWindowDimensions();
+  // Matches the ThemedView below, which stacks into a column at 800px.
+  const stacked = width <= 800;
+  const align = stacked ? "center" : "left";
   return (
-    <View style={{ marginHorizontal: Spacing.xxxl }}>
+    <View style={{ marginHorizontal: stacked ? screenPadding + Spacing.lg : Spacing.xxxl }}>
       <ThemedView
-        style={[{ paddingVertical: Spacing.lg, alignItems: "flex-start" }, styles.clear]}
+        style={[{ paddingVertical: Spacing.lg, alignItems: stacked ? "center" : "flex-start" }, styles.clear]}
         responsive={800}
       >
         <View
           style={[
             isDesktop && [styles.flex1, {}],
-            { gap: Spacing.lg, width: "100%", alignItems: "flex-start", zIndex: 10 },
+            { gap: Spacing.lg, width: "100%", alignItems: stacked ? "center" : "flex-start", zIndex: 10 },
           ]}
         >
-          <Text variant="displayMedium">A FiFe App mögött</Text>
-          <Text variant="bodyLarge">
+          <Text variant={stacked ? "headlineLarge" : "displayMedium"} style={{ textAlign: align }}>
+            A FiFe App mögött
+          </Text>
+          <Text variant="bodyLarge" style={{ textAlign: align }}>
             Szia, én Kristóf Ákos vagyok, néhány éve lett egy elképzelésem, hogy
             létrehozok egy valóban hasznos és biztonságos közösségi oldalt.
             Azóta sok idő eltelt, de a lelkesedésem nem tűnt el! Én a magyar
             közösségért és egy szebb jövőért dolgozom. Ha neked is fontosak
             ezek, kérlek, támogasd a FiFe Appot!
           </Text>
-          <ThemedView responsive={1000} style={[{ gap: Spacing.lg, zIndex: 10 }, styles.clear]}>
+          <ThemedView
+            responsive={1000}
+            style={[{ gap: Spacing.lg, zIndex: 10 }, styles.clear, stacked && styles.narrowActions]}
+          >
             <Link href="/projekt" asChild>
               <Button type="secondary">
                 Beszállnál a projektbe?
@@ -466,6 +506,7 @@ const AboutMe = () => {
           style={[
             styles.flex1,
             styles.rightSide,
+            stacked && { alignItems: "center", alignSelf: "center" },
             {
               width: "100%",
               maxWidth: 350,
@@ -542,22 +583,32 @@ export const Footer = () => {
               gap: wide ? 48 : Spacing.xxxl,
             }}
           >
-            <View style={{ flex: wide ? 1.3 : undefined, gap: Spacing.md }}>
+            <View style={{ flex: wide ? 1.3 : undefined, gap: Spacing.md, alignItems: wide ? "stretch" : "center" }}>
               <View style={styles.brand}>
                 <Smiley style={{ width: 36, height: 36, borderRadius: BorderRadius.sm }} />
                 <Logo style={{ width: 150, height: 30 }} />
               </View>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, maxWidth: 300 }}>
+              <Text
+                variant="bodyMedium"
+                style={{ color: theme.colors.onSurfaceVariant, maxWidth: 300, textAlign: wide ? "left" : "center" }}
+              >
                 Közösségi oldal, ami törődik veled.
               </Text>
               <Link asChild href={PLAY_STORE_URL} target="_blank">
-                <Button mode="contained" icon="google-play" style={styles.footerButton}>
+                <Button
+                  mode="contained"
+                  icon="google-play"
+                  style={StyleSheet.flatten([styles.footerButton, !wide && { alignSelf: "center" }])}
+                >
                   Letöltöm Androidra
                 </Button>
               </Link>
             </View>
             {FOOTER_COLUMNS.map((col) => (
-              <View key={col.title} style={{ flex: wide ? 1 : undefined, gap: Spacing.sm }}>
+              <View
+                key={col.title}
+                style={{ flex: wide ? 1 : undefined, gap: Spacing.sm, alignItems: wide ? "stretch" : "center" }}
+              >
                 <Text variant="titleMedium" style={{ fontWeight: "700", color: theme.colors.onSurface }}>
                   {col.title}
                 </Text>
@@ -566,7 +617,12 @@ export const Footer = () => {
                     key={l.label}
                     href={l.href}
                     target={l.external ? "_blank" : undefined}
-                    style={{ color: theme.colors.onSurfaceVariant, fontSize: 15, lineHeight: 24 }}
+                    style={{
+                      color: theme.colors.onSurfaceVariant,
+                      fontSize: 15,
+                      lineHeight: 24,
+                      textAlign: wide ? "left" : "center",
+                    }}
                   >
                     {l.label}
                   </Link>
@@ -581,6 +637,7 @@ export const Footer = () => {
               paddingTop: Spacing.lg,
               flexDirection: wide ? "row" : "column",
               justifyContent: "space-between",
+              alignItems: "center",
               gap: Spacing.sm,
             }}
           >
@@ -602,6 +659,9 @@ export default function App() {
   const theme = useAppTheme();
   const navigation = useNavigation();
   const dispatch = useDispatch();
+  const { width } = useWindowDimensions();
+  const { screenPadding } = useBreakpoint();
+  const commentsMargin = width <= 800 ? screenPadding + Spacing.lg : Spacing.xxxl;
 
   useEffect(() => {
     dispatch(setStatusBarColor("red"));
@@ -628,7 +688,7 @@ export default function App() {
             <AboutMe />
           </View>
           <View style={[styles.column, { paddingBottom: 96 }]}>
-            <View style={{ marginHorizontal: Spacing.xxxl, paddingTop: Spacing.lg }}>
+            <View style={{ marginHorizontal: commentsMargin, paddingTop: Spacing.lg }}>
               <LandingComments />
             </View>
           </View>
@@ -706,6 +766,14 @@ const styles = StyleSheet.create({
     shadowRadius: 32,
     // A little smaller and tilted, so it reads as a peek into the app.
     transform: [{ rotate: "3deg" }, { scale: 0.9 } ],
+  },
+  /** Phone layout of a pair of calls to action: one under the other, equally wide, centred. */
+  narrowActions: {
+    flexDirection: "column",
+    alignSelf: "center",
+    alignItems: "stretch",
+    width: "100%",
+    maxWidth: 340,
   },
   footerButton: {
     borderRadius: BorderRadius.full,
