@@ -142,3 +142,38 @@ describe("MessageItem pictures", () => {
     expect(onToggleHeart).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("MessageItem double tap", () => {
+  it("hearts a text message on a double tap", async () => {
+    const onToggleHeart = jest.fn();
+    const onPress = jest.fn();
+    await renderItem({ onToggleHeart, onPress });
+
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("still hearts on a double tap after a long press opened the actions", async () => {
+    const onToggleHeart = jest.fn();
+    const onLongPress = jest.fn();
+    await renderItem({ onToggleHeart, onLongPress });
+
+    await fireEvent(screen.getByText("Sziasztok!"), "longPress");
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts the hearts in 1:1 chats too", async () => {
+    await renderItem({ hearted: true, heartCount: 2, heartedByMe: true });
+
+    expect(screen.getByTestId("message-heart")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+  });
+});

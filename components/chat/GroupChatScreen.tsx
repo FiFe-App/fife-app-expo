@@ -520,7 +520,9 @@ export default function GroupChatScreen() {
     setMessages((prev) => prev.filter((m) => m.id !== message.id));
   }, []);
 
-  // Shown right away, put back if the server says no.
+  // Shown right away, put back if the server says no. One change per message at
+  // a time, so quick repeated double taps cannot race each other.
+  const heartsInFlight = useRef(new Set<number>());
   const toggleHeart = useCallback(
     async (message: GroupChatMessage) => {
       if (!myUid || !groupId) return;
@@ -529,26 +531,32 @@ export default function GroupChatScreen() {
         return;
       }
 
-      if (hearts.get(message.id)?.has(myUid)) {
-        removeHeart(message.id, myUid);
-        const { error } = await supabase
-          .from("group_chat_message_hearts")
-          .delete()
-          .eq("message_id", message.id)
-          .eq("user_id", myUid);
-        if (error) {
-          console.error("Error removing heart:", error);
-          addHeart(message.id, myUid);
-        }
-      } else {
-        addHeart(message.id, myUid);
-        const { error } = await supabase
-          .from("group_chat_message_hearts")
-          .insert({ message_id: message.id, user_id: myUid, group_id: groupId });
-        if (error) {
-          console.error("Error adding heart:", error);
+      if (heartsInFlight.current.has(message.id)) return;
+      heartsInFlight.current.add(message.id);
+      try {
+        if (hearts.get(message.id)?.has(myUid)) {
           removeHeart(message.id, myUid);
+          const { error } = await supabase
+            .from("group_chat_message_hearts")
+            .delete()
+            .eq("message_id", message.id)
+            .eq("user_id", myUid);
+          if (error) {
+            console.error("Error removing heart:", error);
+            addHeart(message.id, myUid);
+          }
+        } else {
+          addHeart(message.id, myUid);
+          const { error } = await supabase
+            .from("group_chat_message_hearts")
+            .insert({ message_id: message.id, user_id: myUid, group_id: groupId });
+          if (error) {
+            console.error("Error adding heart:", error);
+            removeHeart(message.id, myUid);
+          }
         }
+      } finally {
+        heartsInFlight.current.delete(message.id);
       }
     },
     [myUid, groupId, isMember, hearts, addHeart, removeHeart, dispatch],
@@ -643,6 +651,7 @@ export default function GroupChatScreen() {
                   }
                   hearted={heartCount > 0}
                   heartCount={heartCount}
+                  heartedByMe={!!myUid && !!hearts.get(item.id)?.has(myUid)}
                   onToggleHeart={() => toggleHeart(item)}
                   onLongPress={() => setActionsMessage(item)}
                   onSwipeReply={isMember ? () => setReplyingTo(item) : undefined}
