@@ -712,8 +712,10 @@ export type Database = {
         Row: {
           author: string
           created_at: string
+          gif: string | null
           id: number
           image: string | null
+          images: string[] | null
           reply_to: number | null
           text: string
           to: string | null
@@ -721,8 +723,10 @@ export type Database = {
         Insert: {
           author: string
           created_at?: string
+          gif?: string | null
           id?: number
           image?: string | null
+          images?: string[] | null
           reply_to?: number | null
           text: string
           to?: string | null
@@ -730,8 +734,10 @@ export type Database = {
         Update: {
           author?: string
           created_at?: string
+          gif?: string | null
           id?: number
           image?: string | null
+          images?: string[] | null
           reply_to?: number | null
           text?: string
           to?: string | null

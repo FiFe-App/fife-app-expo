@@ -34,4 +34,19 @@ describe("MessageActionsSheet", () => {
     expect(onReport).toHaveBeenCalled();
     expect(onBlock).toHaveBeenCalled();
   });
+
+  it("offers a heart, and taking it back once given", async () => {
+    const onToggleHeart = jest.fn();
+    const { rerender } = await renderWithProviders(
+      <MessageActionsSheet visible onDismiss={jest.fn()} onToggleHeart={onToggleHeart} />,
+    );
+
+    await fireEvent.press(screen.getByText("Szívecske"));
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <MessageActionsSheet visible onDismiss={jest.fn()} onToggleHeart={onToggleHeart} hearted />,
+    );
+    expect(screen.getByText("Szívecske visszavonása")).toBeTruthy();
+  });
 });

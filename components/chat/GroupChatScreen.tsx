@@ -49,6 +49,7 @@ import { useKeyboardHeight } from "@/components/KeyboardAwareModal";
 type AuthorProfile = Pick<Tables<"profiles">, "id" | "full_name" | "username" | "avatar_url">;
 type Member = { user_id: string; joined_at: string; profiles: AuthorProfile | null };
 
+const NO_IMAGES: never[] = [];
 const PAGE_SIZE = 30;
 
 /** Messages further apart than this get extra breathing room between them. */
@@ -656,8 +657,8 @@ export default function GroupChatScreen() {
               value={draft}
               onChangeText={setDraft}
               onSend={sendMessage}
-              image={null}
-              onImageChange={() => {}}
+              images={NO_IMAGES}
+              onImagesChange={() => {}}
               allowImage={false}
               disabled={sending}
             />
@@ -761,6 +762,15 @@ export default function GroupChatScreen() {
       <MessageActionsSheet
         visible={!!actionsMessage}
         onDismiss={() => setActionsMessage(null)}
+        hearted={!!actionsMessage && !!myUid && !!hearts.get(actionsMessage.id)?.has(myUid)}
+        onToggleHeart={
+          actionsMessage && isMember
+            ? () => {
+                toggleHeart(actionsMessage);
+                setActionsMessage(null);
+              }
+            : undefined
+        }
         onDelete={
           actionsMessage && actionsMessage.author === myUid
             ? () => {

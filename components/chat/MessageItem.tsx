@@ -1,25 +1,37 @@
 import { Tables } from "@/database.types";
 import { Link } from "expo-router";
 import getMessagePreview from "@/lib/functions/getMessagePreview";
+import { getMessageImagePaths } from "@/lib/chat/messageImages";
+import { useSignedUrls } from "@/hooks/useSignedUrls";
 import { RootState } from "@/redux/store";
-import React, { useEffect, useRef } from "react";
+import { Image } from "expo-image";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View, StyleSheet } from "react-native";
-import { Card, Icon, Text, useTheme } from "react-native-paper";
+import { ActivityIndicator, Card, Icon, Text, useTheme } from "react-native-paper";
 import { useSelector } from "react-redux";
 import ProfileImage from "../ProfileImage";
-import SupabaseImage from "../SupabaseImage";
 import UrlText from "../UrlText";
+import { ImageViewerModal } from "./ImageViewerModal";
 import { SwipeToReply } from "./SwipeToReply";
 
 // The fields both 1:1 messages and group chat messages have.
 type Message = Pick<Tables<"messages">, "id" | "author" | "created_at" | "text" | "reply_to"> & {
   image?: string | null;
+  images?: string[] | null;
+  gif?: string | null;
 };
 type AuthorProfile = Pick<Tables<"profiles">, "id" | "full_name" | "username" | "avatar_url">;
 
 const AUTHOR_AVATAR_SIZE = 32;
 
 const DOUBLE_TAP_DELAY = 250;
+
+const MESSAGE_IMAGES_BUCKET = "messageImages";
+/** Width of the picture area in a bubble. */
+const MEDIA_WIDTH = 220;
+const GRID_GAP = 3;
+/** A grid shows this many tiles; the last one counts the rest. */
+const MAX_GRID_TILES = 4;
 
 interface MessageItemProps {
   message: Message;
@@ -76,6 +88,11 @@ export function MessageItem({
 
   const tapTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const didLongPressRef = useRef(false);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  const imagePaths = getMessageImagePaths(message);
+  const imageUrls = useSignedUrls(MESSAGE_IMAGES_BUCKET, imagePaths);
+  const hasMedia = imagePaths.length > 0 || !!message.gif;
 
   useEffect(() => {
     return () => {
@@ -83,7 +100,9 @@ export function MessageItem({
     };
   }, []);
 
-  const handlePress = () => {
+  // A double tap hearts the message wherever it lands, pictures included; a
+  // single tap does `onSingleTap` (show the time, or open the picture).
+  const handlePress = (onSingleTap: () => void = onPress) => {
     if (didLongPressRef.current) {
       didLongPressRef.current = false;
       return;
@@ -95,7 +114,7 @@ export function MessageItem({
     } else {
       tapTimeout.current = setTimeout(() => {
         tapTimeout.current = null;
-        onPress();
+        onSingleTap();
       }, DOUBLE_TAP_DELAY);
     }
   };
@@ -189,24 +208,33 @@ export function MessageItem({
               backgroundColor: colors[isMyMessage ? "my" : "their"].backgroundColor
             },
           ]}
-          onPress={handlePress}
+          onPress={() => handlePress()}
           onLongPress={handleLongPress}
         >
-          <Card.Content style={styles.content}>
-            {!!message.image && (
-              <SupabaseImage
-                bucket="messageImages"
-                path={message.image}
-                signed
-                modal
-                resizeMode="cover"
-                style={[styles.image, !!message.text && styles.imageWithText]}
+          <Card.Content style={[styles.content, hasMedia && styles.mediaContent]}>
+            {imagePaths.length > 0 && (
+              <ImageGrid
+                urls={imageUrls}
+                withText={!!message.text || !!message.gif}
+                onTilePress={(index) => handlePress(() => setViewerIndex(index))}
+                onLongPress={handleLongPress}
+              />
+            )}
+            {!!message.gif && (
+              <GifView
+                url={message.gif}
+                withText={!!message.text}
+                onPress={() => handlePress()}
+                onLongPress={handleLongPress}
               />
             )}
             {!!message.text && (
               <UrlText
                 text={message.text}
-                style={{ color: colors[isMyMessage ? "my" : "their"].color }}
+                style={[
+                  { color: colors[isMyMessage ? "my" : "their"].color },
+                  hasMedia && styles.textUnderMedia,
+                ]}
               />
             )}
           </Card.Content>
@@ -260,9 +288,119 @@ export function MessageItem({
   );
 
   return (
-    <SwipeToReply enabled={!!onSwipeReply} onReply={() => onSwipeReply?.()}>
-      {row}
-    </SwipeToReply>
+    <>
+      <SwipeToReply enabled={!!onSwipeReply} onReply={() => onSwipeReply?.()}>
+        {row}
+      </SwipeToReply>
+      {imagePaths.length > 0 && (
+        <ImageViewerModal
+          visible={viewerIndex !== null}
+          urls={imageUrls}
+          initialIndex={viewerIndex ?? 0}
+          onDismiss={() => setViewerIndex(null)}
+        />
+      )}
+    </>
+  );
+}
+
+interface ImageGridProps {
+  urls: (string | null)[];
+  withText: boolean;
+  onTilePress: (index: number) => void;
+  onLongPress: () => void;
+}
+
+/** One picture on its own, two side by side, more in a 2×2 grid with a "+N" tile. */
+function ImageGrid({ urls, withText, onTilePress, onLongPress }: ImageGridProps) {
+  const theme = useTheme();
+  const count = urls.length;
+  const shown = urls.slice(0, MAX_GRID_TILES);
+  const hidden = count - shown.length;
+
+  const tileSize = (index: number) => {
+    if (count === 1) return { width: MEDIA_WIDTH, height: MEDIA_WIDTH };
+    const half = (MEDIA_WIDTH - GRID_GAP) / 2;
+    if (count === 2) return { width: half, height: MEDIA_WIDTH * 0.75 };
+    // Three pictures: the first spans the top row.
+    if (count === 3 && index === 0) return { width: MEDIA_WIDTH, height: half };
+    return { width: half, height: half };
+  };
+
+  return (
+    <View style={[styles.grid, withText && styles.mediaWithText]}>
+      {shown.map((url, index) => {
+        const isLast = index === shown.length - 1 && hidden > 0;
+        return (
+          <Pressable
+            key={index}
+            onPress={() => onTilePress(index)}
+            onLongPress={onLongPress}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`Kép ${index + 1} / ${count}`}
+            accessibilityHint="Koppints duplán a szívecskéhez"
+            style={[tileSize(index), styles.tile, { backgroundColor: theme.colors.surfaceVariant }]}
+          >
+            {url ? (
+              <Image
+                source={url}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+              />
+            ) : (
+              <ActivityIndicator style={StyleSheet.absoluteFill} />
+            )}
+            {isLast && (
+              <View style={styles.moreOverlay}>
+                <Text variant="titleLarge" style={styles.moreText}>
+                  +{hidden}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+interface GifViewProps {
+  url: string;
+  withText: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+function GifView({ url, withText, onPress, onLongPress }: GifViewProps) {
+  const theme = useTheme();
+  const [aspectRatio, setAspectRatio] = useState(1);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole="image"
+      accessibilityLabel="GIF"
+      accessibilityHint="Koppints duplán a szívecskéhez"
+      style={[
+        styles.tile,
+        withText && styles.mediaWithText,
+        { width: MEDIA_WIDTH, aspectRatio, backgroundColor: theme.colors.surfaceVariant },
+      ]}
+    >
+      <Image
+        source={url}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        autoplay
+        cachePolicy="memory-disk"
+        onLoad={(e) => {
+          const { width, height } = e.source;
+          if (width && height) setAspectRatio(Math.max(0.5, Math.min(2, width / height)));
+        }}
+      />
+    </Pressable>
   );
 }
 
@@ -306,13 +444,39 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  image: {
-    width: 220,
-    height: 220,
-    borderRadius: 8,
+  mediaContent: {
+    paddingVertical: 4,
+    paddingHorizontal: 4,
   },
-  imageWithText: {
-    marginBottom: 8,
+  grid: {
+    width: MEDIA_WIDTH,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: GRID_GAP,
+  },
+  tile: {
+    borderRadius: 8,
+    overflow: "hidden",
+  },
+  mediaWithText: {
+    marginBottom: 6,
+  },
+  textUnderMedia: {
+    paddingHorizontal: 8,
+    paddingBottom: 4,
+  },
+  moreOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  moreText: {
+    color: "white",
   },
   time: {
     marginLeft: 4,
