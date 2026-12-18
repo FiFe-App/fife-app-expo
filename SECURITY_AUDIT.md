@@ -1,3 +1,75 @@
+# Security and bug audit — 2026-12
+
+Branch `security/audit-fixes`. Scope: database migrations and RLS, edge
+functions, the admin panel's Netlify functions, client code, failing tests,
+and every TypeScript error in the app.
+
+**Deploy order:**
+
+1. `npm run db:push`: applies `20261218120000_security_audit_followups.sql`
+   and `20261218130000_admin_login_attempts.sql`.
+2. `npm run functions:deploy`: deploys `notify`, `on-profile-delete` and
+   `create-request`.
+3. Redeploy the admin panel on Netlify. Its new login function needs the
+   `admin_login_attempts` table from step 1 and **refuses all logins (503)
+   until that table exists**.
+
+## Fixed
+
+| Sev | Issue | Where | Fix |
+|---|---|---|---|
+| High | Any signed-in user could ask about another user: whether they are in a group chat (`is_group_chat_member`), how many contacts they have (`count_user_contacts`), and whether they run a biznisz (`user_has_buziness`). | SQL helpers | They answer only for the caller (`= auth.uid()`). Verified on a scratch Postgres. |
+| High | Admin login: one shared password and unlimited guesses. | `admin/netlify/functions/login.ts` | 5 failed attempts per client (hashed IP) and 30 in total per 15 minutes, then 429 + `Retry-After`. If the counter can't be read, login fails closed. |
+| Medium | Deleting an account left the user's files in storage. Only one bucket was cleaned, without paging or subfolders. | `on-profile-delete` | Walks every per-user bucket (avatars, messageImages, buzinessImages, requests, comments) recursively, with paging; checks the user id format. |
+| Medium | Blocked users still received recommendation and comment notifications from the person they blocked (or who blocked them). | `notify` | A block in either direction skips the notification. |
+| Medium | In-app messages and newsletters accepted any link scheme (`javascript:`, `intent:`, …) from the admin panel, and the email CTA wasn't escaped. | admin functions, `InAppMessageDialog`, `_shared/email.ts` | Only app paths, `https?:`, `mailto:` and `tel:` (newsletter CTA: `https:` only) are accepted on save and again on open. The CTA is HTML-escaped. |
+| Medium | Login redirect: a target holding a tab or newline (`/\t/evil.example`) becomes `//evil.example` once a browser strips it. | `lib/auth/loginRedirect.ts` | Whitespace and control characters are refused. |
+| Medium | Sign-out paths cleared different parts of the persisted store. An expired session or a deleted account left comments, the unsent request draft and the last route on the device for the next user. | `_layout`, `useLogout`, account deletion | All of them call `clearSignedInState`. |
+| Low | `send_notification_on_new_event` posted to a removed `push` function. | trigger | Dropped. |
+| Bug | The "Őket jelölted megbízhatónak" list was always empty. Its embed selected `profiles(*)`, which includes ungranted columns, so Postgres refused the whole query. | `SavedProfiles` | Selects only the granted columns. |
+| Bug | One malformed `images` entry crashed a biznisz page for everyone who opened it. | `getImagesUrlFromSupabase` | Bad entries are skipped. |
+| Bug | Web contacts typed with `https://` became `https://https://…`. Instagram/Facebook didn't accept `@handle` or full URLs. | `getLinkForContact` | Normalised. |
+| Bug | Withdrawing a recommendation or deleting a biznisz showed success even when the database refused. | Recommend buttons, `BuzinessItem` | The error is shown and the state is kept. |
+| Bug | My/saved biznisz lists downloaded every listing's embedding vector. | `useMyBuzinesses`, `SavedBuzinesses` | Shared explicit column list. |
+| Bug | A group-chat push with only a GIF/picture could have an empty body. The tutorial overlay could crash on a missing step. The saved-biznisz snack linked a non-existent route. | various | Fixed. |
+
+**Tests:** 4 failing suites (9 tests) fixed. They had gone stale after
+intentional UI changes. New tests cover links, image parsing and redirect
+sanitising. **90 suites / 745 tests pass.** The `jest.edge.config.js`
+integration suites need a running Supabase stack and were not run.
+
+**TypeScript:** the app went from 166 errors to 0. Most were Deno edge
+functions checked by the wrong compiler; they are now excluded, like
+`social-preview`, and `deno check` remains their checker. The admin project
+also type-checks clean with its own compiler.
+
+**Lint:** the remaining findings are style (`quotes` ×894, unused imports) or
+React Compiler advisories about patterns that run correctly (refs and setState
+in effects). They are not behaviour bugs and were left alone to keep this
+diff reviewable.
+
+## Still open (need a decision or the dashboard)
+
+From the September list below, still open:
+
+- Items 1 (PKCE), 2 (`bad_boy` at sign-up), 4 (persisted chat and emotion
+  notes on web), 5 (service role key in `private.app_config`), 7
+  (dashboard auth settings), 8 (Google API key restrictions) and 11 (full
+  CSP).
+- Item 3, in part: admin sessions are still stateless 7-day tokens that
+  can't be revoked. Rotating `ADMIN_SESSION_SECRET` logs everyone out.
+
+Also open:
+
+- Pin the admin Netlify functions' Node version to a patched release. The
+  Node 26 `JSON.parse` CVE affects 26.0.0–26.15.0.
+- `newsletter-unsubscribe` logs email addresses.
+
+Items 6 and 10 (the two helper RPCs) are fixed above. Default privileges for
+anon were already revoked in `20261003120000`.
+
+---
+
 # Security audit — 2026-09
 
 Scope: npm dependencies, Supabase database (all migrations, RLS, grants,
