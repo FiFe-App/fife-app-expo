@@ -84,6 +84,24 @@ describe("layoutPins", () => {
     expect(layout.positions.size).toBe(6);
   });
 
+  it("with a ring of one, as the fife map uses it, makes any two overlapping pins a cluster", () => {
+    const layout = layoutPins(at(["a", "b"]), VIEWPORT, PIN, 1);
+    expect(layout.positions.size).toBe(0);
+    expect(layout.clusters).toHaveLength(1);
+    expect(layout.clusters[0].memberIds).toEqual(["a", "b"]);
+    const apart = layoutPins(
+      [
+        { id: "a", latitude: 47.5, longitude: 19.0 },
+        { id: "b", latitude: 47.6, longitude: 19.2 },
+      ],
+      VIEWPORT,
+      PIN,
+      1,
+    );
+    expect(apart.clusters).toHaveLength(0);
+    expect(apart.positions.get("a")).toEqual({ latitude: 47.5, longitude: 19.0 });
+  });
+
   it("makes one cluster of more pins than a ring holds, on their spot", () => {
     const layout = layoutPins(at(["a", "b", "c", "d", "e", "f", "g"]), VIEWPORT, PIN);
     expect(layout.positions.size).toBe(0);

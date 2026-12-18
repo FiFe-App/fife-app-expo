@@ -327,7 +327,7 @@ export default function SearchScreen() {
     setSelectedId(null);
   };
 
-  // What the map shows, for spreading out the fifék that would cover one another. Kept only when
+  // What the map shows, for clustering the fifék that would cover one another. Kept only when
   // the zoom or the size changes: a pan alone does not move the pins relative to each other.
   const [viewport, setViewport] = useState<MapViewport | null>(null);
   const onViewportChange = useCallback((reported: MapViewport) => {
@@ -342,14 +342,15 @@ export default function SearchScreen() {
     );
   }, []);
   const fifePinned = mode === "fife" && pinsFresh ? fife.pinned : EMPTY_PROFILES;
-  // A few fifék of one spot go round it on a ring; more than that are one cluster with their
-  // count, or the ring would grow as big as the map.
+  // Fifék that would cover one another are one cluster with their count: no ring spread, a tap
+  // zooms in on them (or lists them, when they share one spot).
   const fifeLayout = useMemo(
     () =>
       layoutPins(
         fifePinned.map((p) => ({ id: p.id, latitude: p.lat, longitude: p.long })),
         viewport,
         FIFE_PIN,
+        1,
       ),
     [fifePinned, viewport],
   );
@@ -406,7 +407,7 @@ export default function SearchScreen() {
       const clusterMembers = selectedCluster
         ? fifePins.filter((p) => selectedCluster.memberIds.includes(p.id))
         : [];
-      // Where a pin is drawn: moved off the others of its spot (see layoutPins).
+      // Where a pin is drawn: its own place, as nothing is spread any more (see layoutPins).
       const at = (p: (typeof fifePins)[number]) =>
         fifeLayout.positions.get(p.id) ?? { latitude: p.lat, longitude: p.long };
       const clusterMarkers = fifeLayout.clusters.map((cluster) => (
@@ -467,7 +468,8 @@ export default function SearchScreen() {
             ? { key: selectedCluster.id, latitude: selectedCluster.latitude, longitude: selectedCluster.longitude }
             : null,
         card: selected ? (
-          <UserItem data={selected} />
+          // Keyed: a new pick is a new card, nothing of the previous one's carried over.
+          <UserItem key={selected.id} data={selected} />
         ) : selectedCluster ? (
           <View testID="map-cluster-list">
             <Text

@@ -154,7 +154,7 @@ describe("the fifék of the search screen", () => {
     expect(screen.getByTestId("map-selection-ring")).toBeTruthy();
   });
 
-  it("spreads out the fifék of one neighbourhood instead of stacking their pictures", async () => {
+  it("draws even a few fifék of one neighbourhood as a numbered cluster, not a ring", async () => {
     // Profiles are stored as the centre of a ~500 m cell: neighbours share a point exactly.
     const store = loggedIn();
     store.dispatch(setLocation({ latitude: 47.5, longitude: 19.05, radius: 500 }));
@@ -166,13 +166,9 @@ describe("the fifék of the search screen", () => {
     store.dispatch(storeSearchView("map"));
     await renderFife("", store);
 
-    const pins = await screen.findAllByTestId("map-pin");
-    const fifePlaces = pins
-      .map((pin) => pin.props.accessibilityHint as string)
-      // The user's own marker is not one of them.
-      .filter((hint) => hint !== JSON.stringify({ latitude: 47.5, longitude: 19.05 }));
-    expect(fifePlaces).toHaveLength(3);
-    expect(new Set(fifePlaces).size).toBe(3);
+    // The user's own marker and one bubble with the count: no pictures spread round the spot.
+    expect(await screen.findByText("3")).toBeTruthy();
+    expect(screen.getAllByTestId("map-pin")).toHaveLength(2);
   });
 
   it("draws many fifék of one spot as one bubble with their count, and lists them on a tap", async () => {
