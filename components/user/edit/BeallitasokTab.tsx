@@ -6,11 +6,7 @@ import {
 import { useInviteLink } from "@/hooks/useInviteLink";
 import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import { addSnack } from "@/redux/reducers/infoReducer";
-import { clearBuziness, clearBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
-import { clearChatReadState, clearDrafts } from "@/redux/reducers/chatReducer";
-import { clearEmotionLogs } from "@/redux/reducers/emotionLogsReducer";
-import { clearTutorialState } from "@/redux/reducers/tutorialReducer";
-import { logout } from "@/redux/reducers/userReducer";
+import { clearSignedInState } from "@/lib/auth/clearSignedInState";
 import { RootState } from "@/redux/store";
 import { UserState } from "@/redux/store.type";
 import { supabase } from "@/lib/supabase/supabase";
@@ -96,13 +92,7 @@ export default function BeallitasokTab() {
       setShowDeleteDialog(false);
 
       await supabase.auth.signOut();
-      dispatch(logout());
-      dispatch(clearBuziness());
-      dispatch(clearTutorialState());
-      dispatch(clearBuzinessSearchParams());
-      dispatch(clearEmotionLogs());
-      dispatch(clearDrafts());
-      dispatch(clearChatReadState());
+      clearSignedInState(dispatch);
       router.navigate("/user/deleted-account");
     } catch (error) {
       console.error("Unexpected error:", error);

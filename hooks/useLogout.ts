@@ -3,12 +3,7 @@ import { useCallback } from "react";
 import { useDispatch } from "react-redux";
 
 import { supabase } from "@/lib/supabase/supabase";
-import { clearLastRoute, clearRequestDraft } from "@/redux/reducers/appReducer";
-import { clearBuziness, clearBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
-import { clearChatReadState, clearDrafts } from "@/redux/reducers/chatReducer";
-import { clearEmotionLogs } from "@/redux/reducers/emotionLogsReducer";
-import { clearTutorialState } from "@/redux/reducers/tutorialReducer";
-import { logout } from "@/redux/reducers/userReducer";
+import { clearSignedInState } from "@/lib/auth/clearSignedInState";
 
 /**
  * Signs out and clears everything the signed-in user left in the store, then
@@ -19,17 +14,7 @@ export function useLogout() {
   const dispatch = useDispatch();
   return useCallback(async () => {
     await supabase.auth.signOut();
-    dispatch(logout());
-    dispatch(clearBuziness());
-    dispatch(clearTutorialState());
-    dispatch(clearBuzinessSearchParams());
-    dispatch(clearEmotionLogs());
-    dispatch(clearDrafts());
-    dispatch(clearChatReadState());
-    // An unsent request is the signed-in user's words: not for whoever signs in next.
-    dispatch(clearRequestDraft());
-    // Where this user was is not where the next one should land.
-    dispatch(clearLastRoute());
+    clearSignedInState(dispatch);
     router.navigate("/");
   }, [dispatch]);
 }
