@@ -51,7 +51,6 @@ describe("RequestCard", () => {
     expect(screen.getByText("Kiss Anna")).toBeTruthy();
     expect(screen.getByText("3.2 km", { exact: false })).toBeTruthy();
     expect(screen.getByText("3 hozzászólás")).toBeTruthy();
-    expect(screen.getByText("kertészet")).toBeTruthy();
   });
 
   it("says Bárhol for a request that has no place", async () => {

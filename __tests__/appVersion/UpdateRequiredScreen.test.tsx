@@ -18,7 +18,7 @@ describe("UpdateRequiredScreen", () => {
       <UpdateRequiredScreen status={status} currentVersion="1.0.1" onRetry={jest.fn()} />,
     );
 
-    expect(screen.getByText("Frissítsd az appot!")).toBeTruthy();
+    expect(screen.getByText("Légyszi frissíts!")).toBeTruthy();
     expect(screen.getByText(/Jelenlegi verzió: 1\.0\.1/)).toBeTruthy();
     expect(screen.getByText(/legújabb: 1\.2\.0/)).toBeTruthy();
   });

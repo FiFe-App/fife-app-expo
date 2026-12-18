@@ -220,12 +220,13 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
               accessibilityLabel={editingTitle ? "Cím mentése" : "Cím szerkesztése"}
               onPress={editingTitle ? saveTitle : startEditTitle}
             />
-              <IconButton
-                icon="delete"
-                iconColor={theme.colors.error}
-                onPress={() => setConfirmDelete(true)}
-              >
-              </IconButton>
+            <IconButton
+              icon="delete"
+              iconColor={theme.colors.error}
+              // An icon alone says nothing to a screen reader.
+              accessibilityLabel="Feladat törlése"
+              onPress={() => setConfirmDelete(true)}
+            />
           </View>
           {subtasks.length === 0 && (
             <Text

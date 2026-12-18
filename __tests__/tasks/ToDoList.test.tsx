@@ -2,6 +2,7 @@ import { Linking } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import ToDoList from "@/components/ToDoList";
+import LustaSearchSheet from "@/components/LustaSearchSheet";
 import { addTask, setTaskReminder } from "@/redux/reducers/userReducer";
 import { createTestStore, renderWithProviders } from "@/test-utils/renderWithProviders";
 import { inputByLabel } from "@/test-utils/paper";
@@ -126,7 +127,7 @@ describe("ToDoList", () => {
     const store = await setup();
     await fireEvent.press(screen.getByLabelText("Adóbevallás"));
 
-    await fireEvent.press(screen.getByText("Feladat törlése"));
+    await fireEvent.press(screen.getByLabelText("Feladat törlése"));
     expect(store.getState().user.tasks).toHaveLength(1);
 
     await fireEvent.press(screen.getByText("Törlés"));
@@ -172,14 +173,17 @@ describe("ToDoList", () => {
     }
   });
 
+  // The task modal's "Ki segít a környéken?" button is switched off for now
+  // (TaskModal), so the sheet it opens is tested on its own.
   describe("Ki segít? bridge", () => {
     beforeEach(() => __resetRouter());
 
+    const onDismiss = jest.fn();
     const openSheet = async () => {
-      const store = await setup();
-      await fireEvent.press(screen.getByLabelText("Adóbevallás"));
-      await fireEvent.press(screen.getByText("Ki segít a környéken?"));
-      return store;
+      onDismiss.mockClear();
+      await renderWithProviders(<LustaSearchSheet visible onDismiss={onDismiss} />, {
+        store: createTestStore(),
+      });
     };
 
     it("opens the community search with an empty field, not the task's text", async () => {
@@ -200,7 +204,7 @@ describe("ToDoList", () => {
         pathname: "/search",
         params: { mode: "biznisz", q: "költöztetés" },
       });
-      expect(screen.queryByText("Ki segít ebben a környéken?")).toBeNull();
+      expect(onDismiss).toHaveBeenCalled();
     });
 
     it("searches fifék when that is picked", async () => {

@@ -28,31 +28,26 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
+// The footer only names the build. Whether it is current is said by the update
+// card and the blocking screen (UpdateAvailableCard, UpdateRequiredScreen); the
+// status lines that used to sit here were taken out on purpose.
 describe("VersionFooter", () => {
-  it("always names the version this build is running", async () => {
+  it("names the version this build is running", async () => {
     supabase.rpc.mockResolvedValue(row("ok"));
 
     await renderWithProviders(<VersionFooter />);
 
     expect(screen.getByText("FiFe App 1.0.1")).toBeTruthy();
-    await waitFor(() => expect(screen.getByText("Naprakész vagy")).toBeTruthy());
   });
 
-  it("points at the newer release when there is one", async () => {
+  it("still names it when a newer release exists or the server cannot be reached", async () => {
     supabase.rpc.mockResolvedValue(row("update_available"));
-
     await renderWithProviders(<VersionFooter />);
-
-    await waitFor(() => expect(screen.getByText("Új verzió elérhető: 1.2.0")).toBeTruthy());
-    expect(screen.getByText("Frissítés")).toBeTruthy();
-  });
-
-  it("offers a re-check when the server says nothing useful", async () => {
-    supabase.rpc.mockResolvedValue({ data: null, error: { message: "offline" } });
-
-    await renderWithProviders(<VersionFooter />);
-
+    await waitFor(() => expect(supabase.rpc).toHaveBeenCalled());
     expect(screen.getByText("FiFe App 1.0.1")).toBeTruthy();
-    await waitFor(() => expect(screen.getByText("Frissítések keresése")).toBeTruthy());
+
+    supabase.rpc.mockResolvedValue({ data: null, error: { message: "offline" } });
+    await renderWithProviders(<VersionFooter />);
+    expect(screen.getAllByText("FiFe App 1.0.1").length).toBeGreaterThan(0);
   });
 });
