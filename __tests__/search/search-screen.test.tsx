@@ -52,10 +52,6 @@ jest.mock("@/components/mapView/FiFeMap", () => {
 jest.mock("@/hooks/useNotificationPrefs", () => ({
   useNotificationPrefs: () => ({ prefs: { aiEnhance: false }, setPref: jest.fn(), hydrated: true }),
 }));
-jest.mock("@/components/tutorial/Measure", () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 const biznisz = (n: number) =>
   Array.from({ length: n }, (_, i) => ({

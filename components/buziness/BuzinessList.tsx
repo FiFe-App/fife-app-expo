@@ -10,7 +10,6 @@ import {
   loadBuzinesses,
 } from "@/redux/reducers/buzinessReducer";
 import { useMyLocation } from "@/hooks/useMyLocation";
-import Measure from "../tutorial/Measure";
 import { ThemedView } from "../ThemedView";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
@@ -67,11 +66,9 @@ export const BuzinessList: React.FC<BuzinessListProps> = ({
       {buzinessItem.id === -1 ? (
         <Divider style={{ marginVertical: Spacing.lg }} />
       ) : (
-        <Measure name={ind === 0 ? "first-biznisz" : null}>
-          <View>
-            <BuzinessItem data={buzinessItem} />
-          </View>
-        </Measure>
+        <View>
+          <BuzinessItem data={buzinessItem} />
+        </View>
       )}</>),
     [],
   );

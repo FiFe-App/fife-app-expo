@@ -16,7 +16,7 @@ export const SaveBuzinessButton = ({
   buzinessId,
   style,
 }: SaveBuzinessButtonProps) => {
-  const { savedBuzinesses, uid }: UserState = useSelector(
+  const { savedBuzinesses }: UserState = useSelector(
     (state: RootState) => state.user,
   );
   const dispatch = useDispatch();
@@ -32,7 +32,7 @@ export const SaveBuzinessButton = ({
         title: "Biznisz elmentve",
         buttonText: "Megnézem",
         onPress: () => {
-          router.push({ pathname: "/user/[uid]/[tab]", params: { uid: String(uid), tab: "saved-buzinesses" } });
+          router.push("/user/saved-buzinesses");
         }
       }));
     }

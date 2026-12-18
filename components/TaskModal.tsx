@@ -41,11 +41,6 @@ interface TaskModalProps {
   /** The task to show; the modal is hidden while this is null. */
   taskId: string | null;
   onDismiss: () => void;
-  /**
-   * Opens the "Ki segít?" community search (see LustaSearchSheet). The button
-   * only shows when this is given.
-   */
-  onAskForHelp?: () => void;
 }
 
 const newId = () =>
@@ -62,7 +57,7 @@ const formatRemindAt = (iso: string) =>
     minute: "2-digit",
   });
 
-export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModalProps) {
+export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
   const theme = useAppTheme();
   const dispatch = useDispatch();
   const { height: windowHeight } = useWindowDimensions();
@@ -368,17 +363,6 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
               </View>
             ) : (
               <View style={{ gap: Spacing.sm }}>
-                {false && onAskForHelp && (
-                  <Button
-                    mode="outlined"
-                    icon="account-search-outline"
-                    textColor={theme.colors.tertiary}
-                    style={{ borderColor: theme.colors.tertiary }}
-                    onPress={onAskForHelp}
-                  >
-                    Ki segít a környéken?
-                  </Button>
-                )}
                 <View
                   style={{
                     flexDirection: "row",

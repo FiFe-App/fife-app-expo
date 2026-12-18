@@ -7,8 +7,8 @@ import ToDoList from "@/components/ToDoList";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { RootState } from "@/redux/store";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
-import { Card, Icon, Surface, TouchableRipple } from "react-native-paper";
+import { ScrollView, View } from "react-native";
+import { Icon, Surface, TouchableRipple } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 import { ThemedText } from "@/components/ThemedText";
 import { emotionAvailable } from "@/constants/emotionTiming";
@@ -90,58 +90,9 @@ export default function MeScreen() {
               </Surface>
             </TouchableRipple>
           </Link>
-          {false && <View style={styles.cardRow}>
-            <Card style={[styles.card, styles.cardSpacing]} theme={{colors: {shadow:"red"}}} onPress={() => {}}>
-              <Card.Content style={styles.cardContent}>
-                <Image
-                  source={require("@/assets/gifs/focus.gif")}
-                  style={styles.cardImage}
-                  resizeMode="contain"
-                />
-                <ThemedText style={styles.cardText}>Fókusz</ThemedText>
-              </Card.Content>
-            </Card>
-            <Card style={[styles.card, styles.cardSpacing]} onPress={() => {}}>
-              <Card.Content style={styles.cardContent}>
-                <Image
-                  source={require("@/assets/gifs/black.gif")}
-                  style={styles.cardImage}
-                  resizeMode="contain"
-                />
-                <ThemedText style={styles.cardText}>Szünet</ThemedText>
-              </Card.Content>
-            </Card>
-          </View>}
         </View>
       </ScrollView>
     </ThemedView>
   );
 }
 
-const styles = StyleSheet.create({
-  cardRow: {
-    flexDirection: "row",
-    marginTop: Spacing.md,
-  },
-  card: {
-    flex: 1,
-    borderRadius: BorderRadius.lg,
-  },
-  cardContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.md,
-  },
-  cardSpacing: {
-    marginRight: Spacing.md,
-  },
-  cardImage: {
-    width: 50,
-    height: 50,
-    marginRight: Spacing.md,
-  },
-  cardText: {
-    fontSize: 16,
-    fontWeight: "700",
-  },
-});

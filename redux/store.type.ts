@@ -292,19 +292,9 @@ export interface InfoState {
   inAppMessageOpenIcon: string | null;
 }
 
-export interface LayoutRectangle {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
+/** Which "new feature" hints the user has not seen yet (profiles.viewed_functions). */
 export interface TutorialState {
   functions: string[];
-  isTutorialActive: boolean;
-  isTutorialStarted?: boolean;
-  tutorialStep: number;
-  tutorialLayouts: { [key: string]: LayoutRectangle };
 }
 
 export interface ChatState {

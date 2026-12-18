@@ -9,7 +9,6 @@ import { useSelector } from "react-redux";
 import { Spacing } from "@/constants/spacing";
 import { RootState } from "@/redux/store";
 import { modeTokens, useAppTheme } from "@/assets/theme";
-import Measure from "../tutorial/Measure";
 import ProfileImage from "../ProfileImage";
 import ModeSwitch from "./ModeSwitch";
 import ModeSwitchIntroSheet, {
@@ -291,9 +290,7 @@ const BottomNavigation = () => {
 
   const miLeft = (
     <>
-      <Measure name="home">
-        {tab("Környék", "/home", usActive, iconFor(usActive, "map-marker-radius", "map-marker-radius-outline"))}
-      </Measure>
+      {tab("Környék", "/home", usActive, iconFor(usActive, "map-marker-radius", "map-marker-radius-outline"))}
       {tab("Keresés", "/search", searchActive, iconFor(searchActive, "magnify", "magnify", normalSize - 2))}
     </>
   );
@@ -316,30 +313,28 @@ const BottomNavigation = () => {
           )}
         </View>,
       )}
-      <Measure name="briefcase">
-        {tab(
-          "Profilod",
-          "/user/edit",
-          profilActive,
-          // The box stays exactly icon-sized in every state and the
-          // selection ring is drawn on top of it, so selecting this tab
-          // can't make the whole bar taller than the other icons.
-          <View
-            style={{
-              borderWidth: 2,
-              borderRadius: 5,
-              padding: 2,
-              borderColor: profilActive ? accent : "transparent",
-            }}
-          >
-            {uid && avatarUrl ? (
-              <ProfileImage uid={uid} avatar_url={avatarUrl} style={styles.avatar} />
-            ) : (
-              <Image source={require("@/assets/images/Slimey.png")} style={styles.avatar} />
-            )}
-          </View>,
-        )}
-      </Measure>
+      {tab(
+        "Profilod",
+        "/user/edit",
+        profilActive,
+        // The box stays exactly icon-sized in every state and the
+        // selection ring is drawn on top of it, so selecting this tab
+        // can't make the whole bar taller than the other icons.
+        <View
+          style={{
+            borderWidth: 2,
+            borderRadius: 5,
+            padding: 2,
+            borderColor: profilActive ? accent : "transparent",
+          }}
+        >
+          {uid && avatarUrl ? (
+            <ProfileImage uid={uid} avatar_url={avatarUrl} style={styles.avatar} />
+          ) : (
+            <Image source={require("@/assets/images/Slimey.png")} style={styles.avatar} />
+          )}
+        </View>,
+      )}
     </>
   );
 

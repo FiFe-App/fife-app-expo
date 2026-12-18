@@ -30,7 +30,6 @@ import SearchMap, { type ZoomRequest } from "@/components/search/SearchMap";
 import ViewSwitch from "@/components/search/ViewSwitch";
 import UserItem from "@/components/user/UserItem";
 import { UsersList } from "@/components/user/UsersList";
-import Measure from "@/components/tutorial/Measure";
 import { Button } from "@/components/Button";
 import { MyAppbar } from "@/components/MyAppBar";
 import locationToCoords from "@/lib/functions/locationToCoords";
@@ -609,18 +608,16 @@ export default function SearchScreen() {
           )}
         </View>
         {/* Always there: what it opens follows the chip that is selected. */}
-        <Measure name="filter">
-          <View>
-            <Button
-              testID="search-filter"
-              icon={filterActive ? "filter-check" : "filter"}
-              mode="text"
-              onPress={() => setFilterOpen(true)}
-            >
-              Szűrés
-            </Button>
-          </View>
-        </Measure>
+        <View>
+          <Button
+            testID="search-filter"
+            icon={filterActive ? "filter-check" : "filter"}
+            mode="text"
+            onPress={() => setFilterOpen(true)}
+          >
+            Szűrés
+          </Button>
+        </View>
         {/* The top right corner, in the list and on the map alike. */}
         <ViewSwitch
           onBeforeSwitch={() => {

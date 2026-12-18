@@ -2,7 +2,6 @@ import { Linking } from "react-native";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
 import ToDoList from "@/components/ToDoList";
-import LustaSearchSheet from "@/components/LustaSearchSheet";
 import { addTask, setTaskReminder } from "@/redux/reducers/userReducer";
 import { createTestStore, renderWithProviders } from "@/test-utils/renderWithProviders";
 import { inputByLabel } from "@/test-utils/paper";
@@ -171,53 +170,5 @@ describe("ToDoList", () => {
     } finally {
       jest.useRealTimers();
     }
-  });
-
-  // The task modal's "Ki segít a környéken?" button is switched off for now
-  // (TaskModal), so the sheet it opens is tested on its own.
-  describe("Ki segít? bridge", () => {
-    beforeEach(() => __resetRouter());
-
-    const onDismiss = jest.fn();
-    const openSheet = async () => {
-      onDismiss.mockClear();
-      await renderWithProviders(<LustaSearchSheet visible onDismiss={onDismiss} />, {
-        store: createTestStore(),
-      });
-    };
-
-    it("opens the community search with an empty field, not the task's text", async () => {
-      await openSheet();
-
-      expect(screen.getByText("Ki segít ebben a környéken?")).toBeTruthy();
-      expect(screen.getByLabelText("Keresés a bizniszek között").props.value).toBe("");
-      expect(screen.queryByDisplayValue("Adóbevallás")).toBeNull();
-    });
-
-    it("searches bizniszek with what the user typed", async () => {
-      await openSheet();
-
-      await fireEvent.changeText(screen.getByLabelText("Keresés a bizniszek között"), "költöztetés");
-      await fireEvent.press(screen.getByText("Keresés"));
-
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: "/search",
-        params: { mode: "biznisz", q: "költöztetés" },
-      });
-      expect(onDismiss).toHaveBeenCalled();
-    });
-
-    it("searches fifék when that is picked", async () => {
-      await openSheet();
-
-      await fireEvent.press(screen.getByText("Fifék"));
-      await fireEvent.changeText(screen.getByLabelText("Keresés a fifék között"), "Marci");
-      await fireEvent.press(screen.getByText("Keresés"));
-
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: "/search",
-        params: { mode: "fife", q: "Marci" },
-      });
-    });
   });
 });

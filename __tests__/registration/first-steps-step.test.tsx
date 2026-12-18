@@ -181,16 +181,6 @@ describe("registration / first steps", () => {
     expect(store.getState().user.name).toBe("Kovács Anna");
   });
 
-  it("arms the tutorial for the brand new account", async () => {
-    profileExists();
-    __setLocalSearchParams({ "#": CONFIRMATION_HASH });
-
-    const { store } = await renderWithProviders(<FirstSteps />);
-
-    await waitFor(() => expect(store.getState().tutorial.isTutorialStarted).toBe(true));
-    expect(store.getState().tutorial.isTutorialActive).toBe(true);
-  });
-
   describe("when Supabase rejects the confirmation link", () => {
     // A failed `/auth/v1/verify` does not send tokens back — it redirects here
     // with the reason in the fragment. Feeding that to `setSession` only
