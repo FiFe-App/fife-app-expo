@@ -32,7 +32,7 @@ export const SaveBuzinessButton = ({
         title: "Biznisz elmentve",
         buttonText: "Megnézem",
         onPress: () => {
-          router.push("/user/" + uid + "/saved-buzinesses");
+          router.push({ pathname: "/user/[uid]/[tab]", params: { uid: String(uid), tab: "saved-buzinesses" } });
         }
       }));
     }

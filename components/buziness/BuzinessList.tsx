@@ -48,6 +48,7 @@ export const BuzinessList: React.FC<BuzinessListProps> = ({
           recommendations: 0,
           radius: 0,
           location: "",
+          relevance: 0,
           buzinessRecommendations: [],
         },
       ]),

@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     return json({ error: "Description is too long" }, 400);
   }
 
-  let tags: string[] = [];
+  const tags: string[] = [];
   if (body.tags != null) {
     if (!Array.isArray(body.tags) || body.tags.some((t) => typeof t !== "string")) {
       return json({ error: "Tags must be a list of strings" }, 400);

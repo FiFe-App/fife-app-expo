@@ -66,12 +66,13 @@ type ContactEditScreenProps = {
   showFeaturedToggle?: boolean;
 };
 
-const ContactEditScreen = forwardRef<{
-  saveContacts: () => Promise<
-    | PostgrestSingleResponse<null>
-    | { error: string }
-    | undefined>;
-}, ContactEditScreenProps>((props, ref) => {
+/** What the screens that embed the contact editor can call on it. */
+export type ContactEditHandle = {
+  saveContacts: () => Promise<PostgrestSingleResponse<unknown> | { error: string } | undefined>;
+  getContacts?: () => IContact[];
+};
+
+const ContactEditScreen = forwardRef<ContactEditHandle, ContactEditScreenProps>((props, ref) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{
     type: Enums<"contact_type">;
@@ -232,7 +233,7 @@ const ContactEditScreen = forwardRef<{
   };
   useImperativeHandle(ref, () => ({
     async saveContacts(): Promise<
-      PostgrestSingleResponse<null> | { error: string } | undefined
+      PostgrestSingleResponse<unknown> | { error: string } | undefined
     > {
       return await save();
     },

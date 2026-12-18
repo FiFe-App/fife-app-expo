@@ -15,9 +15,17 @@
   },
   "exclude": [
     "node_modules",
+    // A Vite project of its own, checked by admin/tsconfig.json against its own
+    // React and Mantine.
+    "admin",
     // Runs on Deno at the CDN, not in the app bundle: it imports over https and
     // uses Deno globals, neither of which this config knows about.
-    "netlify/edge-functions/social-preview.ts"
+    "netlify/edge-functions/social-preview.ts",
+    // Supabase edge functions run on Deno too (jsr:/npm: imports, Deno and
+    // EdgeRuntime globals); `deno check` is their type checker, not this one.
+    "supabase/functions",
+    // Loaded by Metro as plain CommonJS, so it cannot carry type annotations.
+    "metro.config.ts"
   ],
   "include": [
     "**/*.ts",

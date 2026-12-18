@@ -81,7 +81,7 @@ const BuzinessSearchInput = ({
   return (
     <View style={{ flex: 1 }}>
       <ThemedView style={{ flex: 1, flexDirection: "row", gap: Spacing.md, alignItems: "center", justifyContent: "center" }} type="card">
-        {appMode == "en" && <Smiley style={{ width: 35, height: 35, zIndex: 100000 }} />}
+        {appMode == "en" && <Smiley style={{ width: 35, height: 35, zIndex: 100000 }} />}
         <View style={{ flex: 1, height: 40, flexDirection: "row", alignItems: "center", backgroundColor: theme.colors.background, borderRadius: BorderRadius.full, paddingHorizontal: Spacing.md }}>
 
           <TextInput

@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import { ThemedText } from "@/components/ThemedText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, usePathname } from "expo-router";
+import { Href, router, usePathname } from "expo-router";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { RootState } from "@/redux/store";
 import { Button } from "../Button";
@@ -120,7 +120,7 @@ const TutorialOverlay = ({ children }: { children?: ReactNode }) => {
   const handlePrev = useCallback(() => {
     if (tutorialStep > 0) {
       if (currentStep.page != prevStep.page && prevStep.page) {
-        router.navigate(prevStep?.page);
+        router.navigate(prevStep.page as Href);
         // Optionally, you may want to delay the step change until after navigation
         setTimeout(() => {
           dispatch(setTutorialStep(tutorialStep - 1));
@@ -145,11 +145,9 @@ const TutorialOverlay = ({ children }: { children?: ReactNode }) => {
     }
   }, [dispatch, isTutorialStarted, tutorialStep]);
 
-  console.log("pathname", pathname);
-  const canShow = !!(pathname.includes(currentStep?.page)) || !currentStep?.page;
+  const canShow = !currentStep?.page || pathname.includes(currentStep.page);
   const showNext = !!(currentStep?.page === nextStep?.page) || !nextStep?.page;
-  const shouldAbortTutorial = isTutorialActive && pathname !== currentStep.page && currentStep.page !== undefined;
-  console.log("ABORT", shouldAbortTutorial);
+  const shouldAbortTutorial = isTutorialActive && currentStep?.page !== undefined && pathname !== currentStep.page;
   useEffect(() => {
     if (shouldAbortTutorial && pathname !== "/csatlakozom/elso-lepesek") {
       dispatch(setTutorialActive(false));

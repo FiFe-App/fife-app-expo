@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import { UserState } from "@/redux/store.type";
 import { supabase } from "./supabase";
-import { showDialog } from "@/redux/reducers/infoReducer";
+import { addSnack, showDialog } from "@/redux/reducers/infoReducer";
 import { trackPromise } from "react-promise-tracker";
 import wrapper from "../functions/wrapper";
 
@@ -47,7 +47,10 @@ export const RecommendBuzinessButton = ({
                   .eq("buziness_id", buzinessId)
                   .eq("author", myUid)
                   .then((res) => {
-                    setRecommended(false);
+                    // A failed delete leaves the recommendation in place: say so
+                    // instead of showing it as withdrawn.
+                    if (!res.error) setRecommended(false);
+                    else dispatch(addSnack({ title: "Nem sikerült visszavonni. Próbáld újra később." }));
                     setLoading(false);
                   }),
               ),
@@ -74,6 +77,7 @@ export const RecommendBuzinessButton = ({
                   })
                   .then((res) => {
                     if (!res.error) setRecommended(true);
+                    else dispatch(addSnack({ title: "Nem sikerült elmenteni. Próbáld újra később." }));
                     setLoading(false);
                   }),
               ),

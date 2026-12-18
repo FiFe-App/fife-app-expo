@@ -268,7 +268,7 @@ const GROUP_CHAT_NOTIFY_WINDOW_MS = 10 * 60 * 1000;
 
 async function notifyGroupChatMembers(
   supabase: ReturnType<typeof createClient>,
-  record: { id: number; group_id: string; author: string; text: string; created_at: string },
+  record: { id: number; group_id: string; author: string; text: string; created_at: string; gif?: string | null },
 ) {
   const [groupRes, authorRes, membersRes] = await Promise.all([
     supabase.from("group_chats").select("title").eq("id", record.group_id).maybeSingle(),
@@ -302,7 +302,7 @@ async function notifyGroupChatMembers(
     return;
   }
 
-  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "");
+  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "Új üzenet");
   const message = `${senderName}: ${preview}`;
   await Promise.all(
     members.map((m) =>

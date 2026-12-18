@@ -1,4 +1,4 @@
-import { Tables } from "@/database.types";
+import { ProfileSearchResult } from "@/redux/store.type";
 import { supabase } from "@/lib/supabase/supabase";
 import { router, useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -22,7 +22,7 @@ export interface ContactListProps {
 }
 
 export function SavedProfiles({ uid, myProfile, name }: ContactListProps) {
-  const [contacts, setContacts] = useState<Tables<"profiles">[]>([]);
+  const [contacts, setContacts] = useState<ProfileSearchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
 
@@ -32,11 +32,20 @@ export function SavedProfiles({ uid, myProfile, name }: ContactListProps) {
         if (!uid) return;
         supabase
           .from("profileRecommendations")
-          .select("profile:profileRecommendations_profile_id_fkey(*, buzinesses:buziness(title)), author")
+          // Only the columns `authenticated` may read from `profiles`: a `*`
+          // here asks for location and push token too, and Postgres then
+          // refuses the whole query, so the list always came back empty.
+          .select(
+            "profile:profiles!profileRecommendations_profile_id_fkey(id, full_name, username, avatar_url, website, created_at, updated_at, viewed_functions, profileRecommendations!profileRecommendations_profile_id_fkey(count), buzinesses:buziness(title)), author",
+          )
           .eq("author", uid)
           .then((res) => {
             if (res.data) {
-              setContacts(res.data.map((r) => r.profile));
+              setContacts(
+                res.data
+                  .map((r) => r.profile as unknown as ProfileSearchResult | null)
+                  .filter((p): p is ProfileSearchResult => !!p),
+              );
             }
             setLoading(false);
           });

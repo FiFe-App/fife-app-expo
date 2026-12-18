@@ -4,6 +4,7 @@ import { BuzinessSearchItemInterface } from "@/redux/store.type";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useDispatch } from "react-redux";
+import { BUZINESS_LIST_SELECT, toBuzinessListItem } from "@/lib/supabase/buzinessListQuery";
 
 /**
  * Fetches the businesses authored by `uid`, refetching on every focus so
@@ -22,17 +23,13 @@ export function useMyBuzinesses(uid: string | undefined) {
       setLoading(true);
       supabase
         .from("buziness")
-        .select("*, profiles ( full_name ), buzinessRecommendations ( count )")
+        .select(BUZINESS_LIST_SELECT)
         .eq("author", uid)
         .order("created_at", { ascending: false })
         .then((res) => {
           if (res.data) {
             setBuzinesses(
-              res.data.map((b) => ({
-                ...b,
-                authorName: b.profiles?.full_name || "???",
-                recommendations: b.buzinessRecommendations[0].count,
-              })),
+              res.data.map(toBuzinessListItem),
             );
             setLoading(false);
           }

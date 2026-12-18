@@ -182,7 +182,8 @@ const Comments = ({ path, placeholder, limit = 10, style, publicComments, closed
   const handleSend = async () => {
     if (author && text && uid && !loading) {
       setLoading(true);
-      await supabase
+      // Wrapped: the query builder is typed as a bare PromiseLike, without `.catch`.
+      await Promise.resolve(supabase
         .from("comments")
         .insert({
           author: uid,
@@ -222,8 +223,8 @@ const Comments = ({ path, placeholder, limit = 10, style, publicComments, closed
           // Only now: sending again while the image uploads would post twice.
           setLoading(false);
           setText("");
-        })
-        .catch((error) => {
+        }))
+        .catch((error: unknown) => {
           setLoading(false);
           console.error("Unexpected error posting comment:", error);
           dispatch(

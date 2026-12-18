@@ -3,7 +3,7 @@ import Stitch from "@/components/Stitch";
 import getMediaKind from "@/lib/functions/getMediaKind";
 import wrapper from "@/lib/functions/wrapper";
 import { supabase } from "@/lib/supabase/supabase";
-import { showDialog } from "@/redux/reducers/infoReducer";
+import { addSnack, showDialog } from "@/redux/reducers/infoReducer";
 import { RootState } from "@/redux/store";
 import { BuzinessItemInterface } from "@/redux/store.type";
 import { Link, router } from "expo-router";
@@ -32,7 +32,9 @@ interface BuzinessItemProps {
 const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) => {
   const { author, title: titleAndCats, description, id } = data;
 
-  const recommendations = typeof data?.recommendations?.[0]?.count === "number" ? data?.recommendations?.[0]?.count : data.recommendations;
+  const recommendations = Array.isArray(data?.recommendations)
+    ? (data.recommendations[0]?.count ?? 0)
+    : (data?.recommendations ?? 0);
   const uid = useSelector((state: RootState) => state.user.uid);
   const theme = useAppTheme();
   
@@ -86,6 +88,10 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
                 .delete()
                 .eq("id", id)
                 .then((res) => {
+                  if (res.error) {
+                    dispatch(addSnack({ title: "Nem sikerült törölni a bizniszt. Próbáld újra később." }));
+                    return;
+                  }
                   router.navigate({ pathname: "/user", params: { uid } });
                 })
             ),
