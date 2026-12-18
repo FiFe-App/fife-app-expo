@@ -6,20 +6,24 @@ and every TypeScript error in the app.
 
 **Deploy order:**
 
-1. `npm run db:push`: applies `20261218120000_security_audit_followups.sql`
-   and `20261218130000_admin_login_attempts.sql`.
-2. `npm run functions:deploy`: deploys `notify`, `on-profile-delete` and
-   `create-request`.
-3. Redeploy the admin panel on Netlify. Its new login function needs the
-   `admin_login_attempts` table from step 1 and **refuses all logins (503)
-   until that table exists**.
+1. `npx supabase db push --include-all` (check with `--dry-run` first): the
+   admin migrations are dated earlier than the newest ones on `dev`.
+2. `npm run functions:deploy`: deploys every function, including `notify`,
+   `on-profile-delete`, `create-request` and the new `weekly-report`.
+3. Deploy the admin panel on Netlify (`admin/README.md`). Its login needs the
+   `admin_login_attempts` and `admin_ip_bans` tables from step 1 and **refuses
+   all logins (503) until they exist**.
+
+**Moderation** (admin panel → Moderálás) needs
+`20261218140000_moderation.sql` too. Optional: set `ADMIN_PANEL_URL` on the
+Supabase functions, so report alert emails link to the moderation page.
 
 ## Fixed
 
 | Sev | Issue | Where | Fix |
 |---|---|---|---|
 | High | Any signed-in user could ask about another user: whether they are in a group chat (`is_group_chat_member`), how many contacts they have (`count_user_contacts`), and whether they run a biznisz (`user_has_buziness`). | SQL helpers | They answer only for the caller (`= auth.uid()`). Verified on a scratch Postgres. |
-| High | Admin login: one shared password and unlimited guesses. | `admin/netlify/functions/login.ts` | 5 failed attempts per client (hashed IP) and 30 in total per 15 minutes, then 429 + `Retry-After`. If the counter can't be read, login fails closed. |
+| High | Admin login: one shared password and unlimited guesses. | `admin/netlify/functions/login.ts` | Permanent IP ban after 10 failed attempts in 15 minutes (lifted on the Biztonság page), and 429 + `Retry-After` for everyone after 30 in total. `ADMIN_IP_ALLOWLIST` skips both. If the counter can't be read, login fails closed. |
 | Medium | Deleting an account left the user's files in storage. Only one bucket was cleaned, without paging or subfolders. | `on-profile-delete` | Walks every per-user bucket (avatars, messageImages, buzinessImages, requests, comments) recursively, with paging; checks the user id format. |
 | Medium | Blocked users still received recommendation and comment notifications from the person they blocked (or who blocked them). | `notify` | A block in either direction skips the notification. |
 | Medium | In-app messages and newsletters accepted any link scheme (`javascript:`, `intent:`, …) from the admin panel, and the email CTA wasn't escaped. | admin functions, `InAppMessageDialog`, `_shared/email.ts` | Only app paths, `https?:`, `mailto:` and `tel:` (newsletter CTA: `https:` only) are accepted on save and again on open. The CTA is HTML-escaped. |

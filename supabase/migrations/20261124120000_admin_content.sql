@@ -419,3 +419,4 @@ COMMENT ON TABLE public.admin_ip_bans
 -- RLS on with no policies, and no grants: only the service role reaches it.
 ALTER TABLE public.admin_ip_bans ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.admin_ip_bans FROM anon, authenticated;
+GRANT ALL ON public.admin_ip_bans TO service_role;

@@ -25,6 +25,10 @@ Supabase service role kulccsal olvas és ír. Az oldalak a bal oldali menüből 
   elrejteni vagy törölni. A menüben a várakozók száma látszik.
 
 **Moderáció**
+- **Moderálás** (`#moderalas`, ez a kezdőoldal): a nyitott, megoldott és elutasított
+  bejelentések a tartalom mostani állapotával. Innen törölhető a tartalom vagy a profilkép,
+  tehető valaki ghosttá (ez ugyanaz, mint a badboy) vagy tiltható ki. Minden döntés a
+  `moderation_actions` naplóba kerül.
 - **Feljelentések** (`#feljelentesek`): a „Tartalom” oszlop mutatja, mit jelentettek
   (profil, üzenet, csoportüzenet, biznisz, kérés vagy komment), a tartalom akkori
   szövegét, és biznisznél / kérésnél / a hozzájuk írt kommentnél a tartalom linkjét.
@@ -71,9 +75,11 @@ hírlevél küldhető mindenkinek, ezért:
   addig marad, amíg kézzel fel nem oldod a **Biztonság** oldalon. A próbálkozásokat az
   `admin_login_attempts`, a tiltásokat az `admin_ip_bans` tábla tárolja; mindkettőt csak a
   service role éri el. Az IP a Netlify által beállított `x-nf-client-connection-ip`
-  headerből jön, amit a kliens nem tud hamisítani. Ha a Supabase nem érhető el, a login
-  korlát nélkül működik tovább (a hibát naplózza), hogy egy beállítási hiba ne zárja ki
-  az admint.
+  headerből jön, amit a kliens nem tud hamisítani.
+- **Szünet mindenkinek:** ha 15 percen belül összesen 30 hibás jelszó érkezik, bármennyi
+  címről, a belépés szünetel (429). Az `ADMIN_IP_ALLOWLIST` címeire ez sem vonatkozik.
+- **Ha a számlálás nem megy, nincs belépés (503).** Ez azt jelenti, hogy a Supabase nem
+  érhető el, vagy a migrációk még nem futottak le.
 - **Ha kizártad magad:** egy másik IP-ről (pl. mobilnet) belépve a Biztonság oldalon
   feloldhatod, vagy a Supabase SQL editorban:
 
@@ -92,16 +98,21 @@ hírlevél küldhető mindenkinek, ezért:
 
 Az admin címe: **https://admin.fifeapp.hu**
 
-Az admin adatbázis-függvényei a `requests` táblára is hivatkoznak, ami a `dev` ágon jött
-be, ezért ezt az ágat a **`dev`** felé kell merge-ölni, onnan megy tovább a masterre.
+Előbb az adatbázis, utána az admin: a belépés a migrációk nélkül 503-at ad.
 
 1. **Merge** `dev`-be, majd `dev` → `master`.
-2. **Supabase — automatikus.** A `.github/workflows/supabase-deploy.yml` minden masterre
-   pusholt migráció- vagy function-változásnál lefuttatja a `supabase db push`-t és
-   deployolja az összes edge function-t (köztük a `notify`-t és a `weekly-report`-ot).
-   Kézi teendő nincs. Ha az Action a pg_cron miatt elhasal: Dashboard → Database →
-   Extensions → pg_cron bekapcsolása, majd az Action újrafuttatása a GitHubon
-   (Actions → Deploy Supabase → Re-run).
+2. **Supabase, kézzel.** A `Deploy Supabase` GitHub Action 2026 decemberéig minden
+   futásnál elhasalt, ezért ne számíts rá:
+
+   ```bash
+   npx supabase db push --include-all --dry-run   # előbb nézd át a listát
+   npx supabase db push --include-all
+   npm run functions:deploy
+   ```
+
+   Az `--include-all` azért kell, mert az admin néhány migrációja régebbi dátumú, mint a
+   `dev` legújabbjai. Ha a pg_cron miatt elhasal: Dashboard → Database → Extensions →
+   pg_cron bekapcsolása, majd újra.
 3. **Netlify site** (egyszer kell létrehozni):
    1. Hozz létre egy **új** Netlify site-ot, ami ugyanerre a repóra mutat.
    2. Site settings → Build & deploy → **Base directory**: `admin`
@@ -114,10 +125,9 @@ be, ezért ezt az ágat a **`dev`** felé kell merge-ölni, onnan megy tovább a
       szolgálja ki. Ezután minden masterre pusholt változásnál magától újraépül.
 4. **Domain:**
    1. Netlify → Domain management → Add a domain → `admin.fifeapp.hu`.
-   2. A fifeapp.hu DNS-ében egy CNAME rekord: név `admin`, érték
-      `<a-site-neve>.netlify.app` (a Netlify a domain hozzáadásakor pontosan kiírja).
-   3. A HTTPS tanúsítványt a Netlify magától intézi, amint a DNS beállt (pár perc, néha
-      pár óra).
+   2. A fifeapp.hu DNS-ét a Netlify kezeli, ezért a rekordot magától létrehozza. A
+      Rackhostnál nincs teendő.
+   3. A HTTPS tanúsítványt is a Netlify intézi (pár perc, néha pár óra).
 5. **Első belépés** az admin.fifeapp.hu-n, és körbenézés: Felhasználók, Bizniszek,
    Kérések, Feljelentések, Biztonság.
 6. **Heti riport teszt:**
@@ -177,9 +187,7 @@ számok, és ha van, hány segítség kontakt javaslat vár jóváhagyásra.
   - `ADMIN_URL`: a levél „Admin megnyitása” gombjának célja. Alapértéke
     `https://admin.fifeapp.hu`, csak más cím esetén kell beállítani.
 
-Élesítés: a migrációt és a function-t a masterre merge-ölés után a GitHub Action
-deployolja (lásd a Deploy checklistet). Ha a pg_cron miatt elhasal, kapcsold be a
-Dashboardon (Database → Extensions → pg_cron), és futtasd újra az Actiont.
+Élesítés: lásd a Deploy checklistet.
 
 Kézi tesztküldés, az időponttól függetlenül:
 

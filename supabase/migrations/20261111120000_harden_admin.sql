@@ -39,3 +39,4 @@ COMMENT ON TABLE public.admin_login_attempts
 -- RLS on with no policies, and no grants: only the service role reaches it.
 ALTER TABLE public.admin_login_attempts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.admin_login_attempts FROM anon, authenticated;
+GRANT ALL ON public.admin_login_attempts TO service_role;

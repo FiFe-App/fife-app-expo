@@ -3,6 +3,7 @@ import { AppShell, Badge, Burger, Button, Group, NavLink, ScrollArea, Text, Titl
 import { useDisclosure } from "@mantine/hooks";
 import {
   IconAlertTriangle,
+  IconGavel,
   IconBuildingStore,
   IconHandStop,
   IconLifebuoy,
@@ -12,10 +13,11 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 
-import { fetchHelpContacts, logout } from "../api";
+import { fetchHelpContacts, fetchModerationQueue, logout } from "../api";
 import { BuzinessesPage } from "./BuzinessesPage";
 import { HelpContactsPage } from "./HelpContactsPage";
 import { InAppMessagesPage } from "./InAppMessagesPage";
+import { ModerationPage } from "./ModerationPage";
 import { NewslettersPage } from "./NewslettersPage";
 import { EMPTY_SCOPE, ReportsPage, type ReportsScope } from "./ReportsPage";
 import { RequestsPage } from "./RequestsPage";
@@ -23,6 +25,7 @@ import { SecurityPage } from "./SecurityPage";
 import { UsersPage } from "./UsersPage";
 
 const TABS = [
+  "moderalas",
   "hirlevelek",
   "app-uzenet",
   "felhasznalok",
@@ -60,6 +63,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Moderáció",
     items: [
+      { tab: "moderalas", label: "Moderálás", icon: <IconGavel size={18} /> },
       { tab: "feljelentesek", label: "Feljelentések", icon: <IconAlertTriangle size={18} /> },
       { tab: "biztonsag", label: "Biztonság", icon: <IconShieldLock size={18} /> },
     ],
@@ -70,13 +74,14 @@ const NAV: { group: string; items: NavItem[] }[] = [
 // könyvjelzőzhető — router nélkül.
 function tabFromHash(): Tab {
   const hash = window.location.hash.replace(/^#/, "");
-  return (TABS as readonly string[]).includes(hash) ? (hash as Tab) : "hirlevelek";
+  return (TABS as readonly string[]).includes(hash) ? (hash as Tab) : "moderalas";
 }
 
 export function AdminShell({ onLoggedOut }: { onLoggedOut: () => void }) {
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [reportsScope, setReportsScope] = useState<ReportsScope>(EMPTY_SCOPE);
   const [pendingHelpContacts, setPendingHelpContacts] = useState(0);
+  const [openReports, setOpenReports] = useState(0);
   const [navOpened, { toggle: toggleNav, close: closeNav }] = useDisclosure(false);
 
   useEffect(() => {
@@ -91,6 +96,12 @@ export function AdminShell({ onLoggedOut }: { onLoggedOut: () => void }) {
     fetchHelpContacts({ search: "", status: "pending", page: 1 })
       .then((data) => setPendingHelpContacts(data.pending))
       .catch(() => {});
+    // A Moderálás oldal maga is jelenti a számot, ott nem kell külön lekérni.
+    if (tabFromHash() !== "moderalas") {
+      fetchModerationQueue("open")
+        .then((data) => setOpenReports(data.openCount))
+        .catch(() => {});
+    }
   }, []);
 
   const changeTab = useCallback(
@@ -149,6 +160,10 @@ export function AdminShell({ onLoggedOut }: { onLoggedOut: () => void }) {
                       <Badge size="sm" color="yellow" variant="filled" circle>
                         {pendingHelpContacts}
                       </Badge>
+                    ) : item.tab === "moderalas" && openReports > 0 ? (
+                      <Badge size="sm" color="red" variant="filled" circle={openReports < 10}>
+                        {openReports}
+                      </Badge>
                     ) : undefined
                   }
                   style={{ borderRadius: 8 }}
@@ -160,6 +175,7 @@ export function AdminShell({ onLoggedOut }: { onLoggedOut: () => void }) {
       </AppShell.Navbar>
 
       <AppShell.Main bg="#fff5e0">
+        {tab === "moderalas" && <ModerationPage onLoggedOut={onLoggedOut} onOpenCount={setOpenReports} />}
         {tab === "hirlevelek" && <NewslettersPage onLoggedOut={onLoggedOut} />}
         {tab === "app-uzenet" && <InAppMessagesPage onLoggedOut={onLoggedOut} />}
         {tab === "felhasznalok" && (

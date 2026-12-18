@@ -11,5 +11,3 @@
 CREATE INDEX IF NOT EXISTS admin_login_attempts_created_idx
   ON public.admin_login_attempts (created_at DESC);
 
-GRANT ALL ON public.admin_login_attempts TO service_role;
-GRANT ALL ON public.admin_ip_bans TO service_role;

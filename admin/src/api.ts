@@ -10,6 +10,9 @@ import type {
   SecurityState,
   InAppMessage,
   InAppMessageInput,
+  ModerationAction,
+  Report,
+  ReportStatus,
   Newsletter,
   NewsletterAudience,
   NewsletterInput,
@@ -197,7 +200,7 @@ export async function fetchHelpContacts(
   return { items: data.contacts, total: data.total, page: data.page, pageSize: data.pageSize, pending: data.pending };
 }
 
-async function sendJson(url: string, method: "PATCH" | "DELETE", body: unknown): Promise<void> {
+async function sendJson(url: string, method: "POST" | "PATCH" | "DELETE", body: unknown): Promise<void> {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -225,4 +228,18 @@ export async function fetchSecurity(): Promise<SecurityState> {
 
 export function unbanIp(ip: string): Promise<void> {
   return sendJson("/api/security", "DELETE", { ip });
+}
+
+/** A Moderálás oldal sora: a bejelentések a tartalom mostani állapotával. */
+export async function fetchModerationQueue(
+  status: ReportStatus,
+): Promise<{ reports: Report[]; openCount: number }> {
+  const res = await fetch(`/api/moderation?status=${status}`, { credentials: "same-origin" });
+  if (res.status === 401) throw new AuthError();
+  if (!res.ok) throw new Error(await parseErrorBody(res));
+  return (await res.json()) as { reports: Report[]; openCount: number };
+}
+
+export function moderate(reportId: number, action: ModerationAction, note: string): Promise<void> {
+  return sendJson("/api/moderation", "POST", { reportId, action, note });
 }

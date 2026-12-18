@@ -65,6 +65,14 @@ async function setBadBoy(body: string | null) {
 
   if (error) return json(500, { error: error.message });
   if (!data) return json(404, { error: "Ennek a felhasználónak nincs profilja." });
+
+  // Ugyanabba a naplóba kerül, mint a Moderálás oldal ghost művelete.
+  const { error: logError } = await supabase.from("moderation_actions").insert({
+    action: payload.badBoy ? "ghost_user" : "unghost_user",
+    target_user: id,
+  });
+  if (logError) console.error("users: moderation log insert failed", logError.message);
+
   return json(200, { id: data.id, bad_boy: data.bad_boy });
 }
 
