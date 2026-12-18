@@ -1,10 +1,12 @@
 import { usePathname, useRootNavigationState, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import * as Notifications from "expo-notifications";
 import { InteractionManager, Platform } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { clearLastRoute, setLastRoute } from "@/redux/reducers/appReducer";
 import { RootState } from "@/redux/store";
+import { wasOpenedFromNotification } from "@/lib/notifications/notificationRouting";
 
 /**
  * Putting the user back where they were after the app was killed.
@@ -70,6 +72,10 @@ export function useLastRoute() {
   // anywhere, this is overwritten by the recorder below.
   const [restoreTarget] = useState(() => lastRoute);
   const [launchedAt] = useState(() => pathname);
+  // A login is not a cold start: whoever signs in has just chosen where to go (the home screen,
+  // or the page that sent them to log in), and the previous session's screen would be one more
+  // page change on top of that. The store is rehydrated by now (this runs under PersistGate).
+  const [signedInAtLaunch] = useState(() => !!uid);
   const restored = useRef(false);
 
   // Restore — only on a start that landed on the app's own entry point. A deep
@@ -81,8 +87,11 @@ export function useLastRoute() {
     restored.current = true;
 
     const target = restoreTarget;
+    if (!signedInAtLaunch) return;
     if (!target?.path || !isFreshEnough(target.at)) return;
     if (launchedAt !== "/") return;
+    // A notification tap also lands on "/", but it chose where to go.
+    if (wasOpenedFromNotification()) return;
     if (!isRestorablePath(target.path) || target.path === pathname) return;
 
     // Forgotten before it is used: if the screen being restored cannot survive
@@ -93,7 +102,12 @@ export function useLastRoute() {
 
     // After the launch work rather than in the middle of it, so the restored
     // screen mounts onto an app that is already up.
-    const task = InteractionManager.runAfterInteractions(() => {
+    let cancelled = false;
+    const task = InteractionManager.runAfterInteractions(async () => {
+      // The tap may not have been delivered to the root layout yet: ask for it
+      // directly too, so a notification never loses to the restore.
+      const tapped = await Notifications.getLastNotificationResponseAsync().catch(() => null);
+      if (cancelled || wasOpenedFromNotification() || tapped) return;
       try {
         router.replace(target.path as `/${string}`);
       } catch (error) {
@@ -102,7 +116,10 @@ export function useLastRoute() {
         console.warn("Could not restore the last screen:", error);
       }
     });
-    return () => task.cancel();
+    return () => {
+      cancelled = true;
+      task.cancel();
+    };
     // Deliberately narrow: this runs once, as soon as there is both a router
     // and a user to restore for.
     // eslint-disable-next-line react-hooks/exhaustive-deps

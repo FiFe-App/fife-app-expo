@@ -17,6 +17,7 @@ import {
   setTaskReminder,
   snoozeTask,
   toggleSubtask,
+  toggleTask,
   updateTaskTitle,
 } from "@/redux/reducers/userReducer";
 import {
@@ -40,6 +41,11 @@ interface TaskModalProps {
   /** The task to show; the modal is hidden while this is null. */
   taskId: string | null;
   onDismiss: () => void;
+  /**
+   * Opens the "Ki segít?" community search (see LustaSearchSheet). The button
+   * only shows when this is given.
+   */
+  onAskForHelp?: () => void;
 }
 
 const newId = () =>
@@ -56,7 +62,7 @@ const formatRemindAt = (iso: string) =>
     minute: "2-digit",
   });
 
-export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
+export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModalProps) {
   const theme = useAppTheme();
   const dispatch = useDispatch();
   const { height: windowHeight } = useWindowDimensions();
@@ -163,6 +169,18 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
     onDismiss();
   };
 
+  // Ticking the task off here works like the circle in the list; a task just
+  // finished closes the modal, reopening one keeps it open.
+  const handleToggleDone = () => {
+    dispatch(toggleTask(task.id));
+    if (task.checked) return;
+    if (task.remindAt) {
+      dispatch(setTaskReminder({ id: task.id, remindAt: null }));
+      cancelTaskReminder(task.id);
+    }
+    onDismiss();
+  };
+
   const handleSearch = () => {
     Linking.openURL(googleSearchUrl(task.title)).catch(() => {});
   };
@@ -202,6 +220,12 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
               accessibilityLabel={editingTitle ? "Cím mentése" : "Cím szerkesztése"}
               onPress={editingTitle ? saveTitle : startEditTitle}
             />
+              <IconButton
+                icon="delete"
+                iconColor={theme.colors.error}
+                onPress={() => setConfirmDelete(true)}
+              >
+              </IconButton>
           </View>
           {subtasks.length === 0 && (
             <Text
@@ -342,23 +366,29 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
                 </View>
               </View>
             ) : (
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <Button
-                  icon="delete-outline"
-                  textColor={theme.colors.error}
-                  onPress={() => setConfirmDelete(true)}
+              <View style={{ gap: Spacing.sm }}>
+                {false && onAskForHelp && (
+                  <Button
+                    mode="outlined"
+                    icon="account-search-outline"
+                    textColor={theme.colors.tertiary}
+                    style={{ borderColor: theme.colors.tertiary }}
+                    onPress={onAskForHelp}
+                  >
+                    Ki segít a környéken?
+                  </Button>
+                )}
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "flex-end",
+                    alignItems: "center",
+                  }}
                 >
-                  Feladat törlése
-                </Button>
-                <Button mode="contained-tonal" icon="magnify" onPress={handleSearch}>
-                  Keress rá
-                </Button>
+                  <Button mode="contained-tonal" icon="magnify" onPress={handleSearch}>
+                    Keress rá
+                  </Button>
+                </View>
               </View>
             )}
           </View>

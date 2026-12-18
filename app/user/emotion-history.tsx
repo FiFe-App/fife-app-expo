@@ -13,6 +13,7 @@ import { emotionAvailable } from "@/constants/emotionTiming";
 import { Calendar } from "react-native-calendars";
 import { Divider, Icon, IconButton, Surface, TextInput, TouchableRipple } from "react-native-paper";
 import { useKeyboardScrollIntoView } from "@/hooks/useKeyboardScrollIntoView";
+import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 type MarkedDates = Record<
   string,
@@ -131,31 +132,10 @@ export default function EmotionHistoryScreen() {
         ref={scrollRef}
         onScroll={handleScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + keyboardHeight }}
+        contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + keyboardHeight + MODE_SWITCH_CLEARANCE }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
-
-        <Link asChild href="/user/get-help">
-          <TouchableRipple>
-            <Surface
-              elevation={1}
-              style={{
-                borderRadius: BorderRadius.lg,
-                marginBottom: Spacing.lg,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: Spacing.md,
-                paddingVertical: Spacing.md,
-                paddingHorizontal: Spacing.lg,
-              }}
-            >
-              <Icon source="lifebuoy" size={24} color={theme.colors.primary} />
-              <ThemedText style={{ flex: 1 }} type="defaultSemiBold">Segítség kell?</ThemedText>
-              <Icon source="chevron-right" size={20} color={theme.colors.outline} />
-            </Surface>
-          </TouchableRipple>
-        </Link>
         <Calendar
           markedDates={markedDates}
           markingType="custom"

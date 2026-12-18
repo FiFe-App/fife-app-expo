@@ -31,18 +31,36 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-async function sendPushNotification(pushToken: string, message: string, data?: Record<string, unknown>) {
+type PushOptions = {
+  /** Shown in bold above the text. Defaults to the app's name. */
+  title?: string;
+  /**
+   * Notifications that share a tag stack into one: on Android the app's
+   * notification module uses it as the notification's id, so a newer one
+   * replaces the older one in the tray instead of piling up beside it.
+   * One per conversation: "chat-<sender id>", "group-<group id>".
+   */
+  tag?: string;
+};
+
+async function sendPushNotification(
+  pushToken: string,
+  message: string,
+  data?: Record<string, unknown>,
+  options: PushOptions = {},
+) {
   if (!pushToken) {
     console.log("No push token, skipping push notification");
     return;
   }
   const body: Record<string, unknown> = {
     to: pushToken,
-    title: "FiFe App",
+    title: options.title || "FiFe App",
     body: message,
     sound: "default",
   };
   if (data) body.data = data;
+  if (options.tag) body.tag = options.tag;
   
   const res = await fetch("https://exp.host/--/api/v2/push/send", {
     method: "POST",
@@ -197,6 +215,8 @@ async function sendNotification(
     data?: Record<string, unknown>;
     /** Skip the email channel (e.g. busy group chats, where mail would be spam). */
     pushOnly?: boolean;
+    /** Push title and stacking; see PushOptions. */
+    push?: PushOptions;
   } = {},
 ) {
   const prefs = await getNotificationPrefs(supabase, targetUserId);
@@ -204,7 +224,7 @@ async function sendNotification(
 
   const promises: Promise<unknown>[] = [];
   if (prefs.notify_push && prefs.push_token) {
-    promises.push(sendPushNotification(prefs.push_token, message, options.data));
+    promises.push(sendPushNotification(prefs.push_token, message, options.data, options.push));
   }
   if (!options.pushOnly && prefs.notify_email && prefs.email) {
     const html = options.htmlBuilder
@@ -264,13 +284,14 @@ async function notifyGroupChatMembers(
     return;
   }
 
-  const preview = (record.text || "").slice(0, 100);
-  const message = `${groupTitle} – ${senderName}: ${preview}`;
+  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "");
+  const message = `${senderName}: ${preview}`;
   await Promise.all(
     members.map((m) =>
       sendNotification(supabase, m.user_id, message, {
         pushOnly: true,
         data: { url: `/group/${record.group_id}` },
+        push: { title: groupTitle, tag: `group-${record.group_id}` },
       }).catch((err) => console.error(`Group notify failed for ${m.user_id}:`, err)),
     ),
   );
@@ -498,6 +519,7 @@ const REPORT_TARGET_LABELS: Record<string, string> = {
   group_message: "csoportos üzenet",
   biznisz: "biznisz",
   comment: "komment",
+  request: "kérés",
 };
 
 async function notifyAdminOfReport(supabase: ReturnType<typeof createClient>, record: Record<string, any>) {
@@ -519,6 +541,24 @@ async function notifyAdminOfReport(supabase: ReturnType<typeof createClient>, re
       ["Tartalom", record.target_excerpt],
     ],
     { url: record.reported_profile_id ? `/user/${record.reported_profile_id}` : "/" },
+  );
+}
+
+// A block is a moderation signal (App Store guideline 1.2): the operator sees
+// who blocked whom, so a user that several people block can be looked at.
+async function notifyAdminOfBlock(supabase: ReturnType<typeof createClient>, record: Record<string, any>) {
+  const ids = [record.blocker_id, record.blocked_id].filter(Boolean);
+  const { data: people } = await supabase.from("profiles").select("id, full_name").in("id", ids);
+  const nameOf = (id?: string) => people?.find((p: { id: string }) => p.id === id)?.full_name || id || "ismeretlen";
+
+  await notifyAdmin(
+    supabase,
+    `Letiltás: ${nameOf(record.blocked_id)}`,
+    [
+      ["Letiltó", nameOf(record.blocker_id)],
+      ["Letiltott felhasználó", nameOf(record.blocked_id)],
+    ],
+    { url: `/user/${record.blocked_id}` },
   );
 }
 
@@ -616,7 +656,8 @@ Deno.serve(async (req) => {
         await sendNotification(supabase, record.profile_id, message, {
           subject: `${authorName} megbízhatónak jelölt!`,
           htmlBuilder: (name) => profileRecommendationHtml(name, authorName, record.author),
-          data: { url: `/user/${record.profile_id}` },
+          // The recommender's profile, like the email: "look at who it was, and return the favour".
+          data: { url: `/user/${record.author}` },
         });
       }
     } else if (table === "comments") {
@@ -639,9 +680,29 @@ Deno.serve(async (req) => {
             data: { url: `/biznisz/${buzinessId}` },
           });
         }
+      } else if (key.startsWith("request/")) {
+        // A comment under a kérés: tell its author. Push only, no email — a busy request can
+        // collect many comments and there is no email template for this one.
+        const requestId = key.replace("request/", "");
+        const [authorRes, requestRes] = await Promise.all([
+          supabase.from("profiles").select("full_name").eq("id", record.author).maybeSingle(),
+          supabase.from("requests").select("author, title").eq("id", requestId).maybeSingle(),
+        ]);
+        const authorName = authorRes.data?.full_name || "Valaki";
+        const request = requestRes.data;
+        if (request && request.author !== record.author) {
+          await sendNotification(
+            supabase,
+            request.author,
+            `${authorName} hozzászólt a kérésedhez: ${request.title}`,
+            { pushOnly: true, data: { url: `/kerelmek/${requestId}` } },
+          );
+        }
       }
     } else if (table === "reports") {
       await notifyAdminOfReport(supabase, record);
+    } else if (table === "blocked_users") {
+      await notifyAdminOfBlock(supabase, record);
     } else if (table === "profiles") {
       await notifyAdminOfSignup(supabase, record);
     } else if (table === "group_chat_messages") {
@@ -690,14 +751,25 @@ Deno.serve(async (req) => {
             .eq("id", record.author)
             .maybeSingle();
           const senderName = authorRes.data?.full_name || "Valaki";
+          const imageCount = Array.isArray(record.images) && record.images.length > 0
+            ? record.images.length
+            : record.image ? 1 : 0;
           const preview =
             (record.text || "").slice(0, 100) ||
-            (record.image ? "📷 Képet küldött" : "");
-          const message = `${senderName}: ${preview}`;
-          await sendNotification(supabase, record.to, message, {
+            (record.gif
+              ? "GIF-et küldött"
+              : imageCount > 1
+                ? `📷 ${imageCount} képet küldött`
+                : imageCount === 1
+                  ? "📷 Képet küldött"
+                  : "");
+          // The sender's name is the title, so every notification of one
+          // conversation looks the same and stacks under the same tag.
+          await sendNotification(supabase, record.to, preview || "Új üzenet", {
             subject: `${senderName} üzenetet küldött!`,
             htmlBuilder: (name) => messageHtml(name, senderName, record.author, preview),
             data: { url: `/chat/${record.author}` },
+            push: { title: senderName, tag: `chat-${record.author}` },
           });
         }
       }

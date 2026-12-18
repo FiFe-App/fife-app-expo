@@ -248,3 +248,94 @@ export const darkMapStyle = [
     stylers: [{ color: "#4fc3f7" }],                                       // light blue
   },
 ];
+
+
+// ── Mi side (the lavender community side, see modeTokens.mi in assets/theme.ts) ─────────────────
+interface MapPalette {
+  base: string;       // land
+  background: string; // label halo
+  text: string;
+  textMuted: string;
+  accent: string;     // POI / station labels
+  poi: string;
+  park: string;
+  road: string;
+  arterial: string;
+  highway: string;
+  highwayStroke: string;
+  transit: string;
+  water: string;
+  waterText: string;
+}
+
+const buildMapStyle = (p: MapPalette) => [
+  { elementType: "geometry", stylers: [{ color: p.base }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: p.text }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: p.background }] },
+  { featureType: "administrative.land_parcel", elementType: "labels.text.fill", stylers: [{ color: p.textMuted }] },
+  { featureType: "administrative.locality", elementType: "labels.text.fill", stylers: [{ color: p.textMuted }] },
+  { featureType: "poi", elementType: "geometry", stylers: [{ color: p.poi }] },
+  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: p.accent }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: p.park }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: p.road }] },
+  { featureType: "road.arterial", elementType: "geometry", stylers: [{ color: p.arterial }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: p.highway }] },
+  { featureType: "road.highway", elementType: "labels.text.fill", stylers: [{ color: p.text }] },
+  { featureType: "road.highway", elementType: "labels.text.stroke", stylers: [{ color: p.highwayStroke }] },
+  { featureType: "road.local", elementType: "labels.text.fill", stylers: [{ color: p.textMuted }] },
+  { featureType: "transit.line", elementType: "geometry", stylers: [{ color: p.transit }] },
+  { featureType: "transit.station", elementType: "geometry", stylers: [{ color: p.poi }] },
+  { featureType: "transit.station", elementType: "labels.text.fill", stylers: [{ color: p.accent }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: p.water }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: p.waterText }] },
+];
+
+/** Calm Mi map: greyish-lavender ground, rose labels, soft blue water (the Mi tokens). */
+export const miLightMapStyle = buildMapStyle({
+  base: "#F0EBF9",
+  background: "#F8F5FC",
+  text: "#2A2438",
+  textMuted: "#6A5F80",
+  accent: "#8F4F6E",
+  poi: "#E8E1F6",
+  park: "#DCE6D8",
+  road: "#FFFFFF",
+  arterial: "#F7F3FC",
+  highway: "#D6CBEA",
+  highwayStroke: "#E8E1F6",
+  transit: "#D6CBEA",
+  water: "#C7CFE6",
+  waterText: "#4A5680",
+});
+
+/** The dark one: deep violet-grey ground, light rose labels. */
+export const miDarkMapStyle = buildMapStyle({
+  base: "#1E1A2C",
+  background: "#1E1A2C",
+  text: "#E8E0F4",
+  textMuted: "#A89FC4",
+  accent: "#E0A6BE",
+  poi: "#2B2640",
+  park: "#223632",
+  road: "#362F4D",
+  arterial: "#40385A",
+  highway: "#4A4268",
+  highwayStroke: "#1E1A2C",
+  transit: "#4A4268",
+  water: "#12121F",
+  waterText: "#A9B4E0",
+});
+
+/**
+ * The map style that goes with a side of the app and the light / dark theme. A dark theme always
+ * gets a dark map; the light Mi map is Google's own (undefined).
+ */
+export const mapStyleFor = (mode: "en" | "mi", isDark: boolean) =>
+  mode === "mi"
+    ? isDark
+      ? miDarkMapStyle
+      : undefined
+    : isDark
+      ? darkMapStyle
+      : lightMapStyle;

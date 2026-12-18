@@ -14,7 +14,7 @@ import { RootState } from "@/redux/store";
 import { UserState } from "@/redux/store.type";
 import { supabase } from "@/lib/supabase/supabase";
 import { User } from "@supabase/auth-js";
-import { Link, Redirect, router, useLocalSearchParams, useNavigation } from "expo-router";
+import { Link, Redirect, useLocalSearchParams, useNavigation } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -110,15 +110,16 @@ export default function Index() {
 
   const getUserData = async (userData: User) => {
     const profile = await fetchUserProfile(userData, dispatch);
-    if (profile) {
-      dispatch(clearRedirectAfterAuth());
-      router.replace((redirectTarget ?? "/") as `/${string}`);
-    }
+    // The navigation is left to the <Redirect> below, which renders as soon as fetchUserProfile
+    // has signed the user in: navigating here as well went to the same place twice, and the
+    // second arrival showed as a page change from the home screen to itself.
+    if (profile) dispatch(clearRedirectAfterAuth());
   };
 
   // Already signed in — including the case where the session was restored
   // while this screen was open. The page they were after still applies.
-  if (uid) return <Redirect href={(redirectTarget ?? "/") as `/${string}`} />;
+  // Straight to the home screen (/me), not through "/", which only redirects there again.
+  if (uid) return <Redirect href={(redirectTarget ?? "/me") as `/${string}`} />;
 
   return (
     <ThemedView style={{ flex: 1 }} type="default">

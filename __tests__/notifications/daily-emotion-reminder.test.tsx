@@ -20,9 +20,19 @@ jest.mock("expo-notifications", () => ({
   SchedulableTriggerInputTypes: { DAILY: "daily", TIME_INTERVAL: "timeInterval" },
   AndroidImportance: { DEFAULT: 3, NONE: 0 },
 }));
-jest.mock("@/lib/notifications/registerForPushNotifications", () => ({
-  hasNotificationPermission: jest.fn(async () => true),
-}));
+jest.mock("@/lib/notifications/registerForPushNotifications", () => {
+  const grantListeners = new Set<() => void>();
+  return {
+    hasNotificationPermission: jest.fn(async () => true),
+    notificationPermissionDenied: jest.fn(async () => true),
+    isNotificationPermissionRequestInFlight: jest.fn(() => false),
+    onNotificationPermissionGranted: (listener: () => void) => {
+      grantListeners.add(listener);
+      return () => grantListeners.delete(listener);
+    },
+    __grant: () => grantListeners.forEach((listener) => listener()),
+  };
+});
 // Computed from Platform.OS at import time; the reminder is a native feature
 // and these tests are about its logic, not about which platform runs them.
 jest.mock("@/constants/emotionTiming", () => ({
@@ -33,7 +43,10 @@ jest.mock("@/constants/emotionTiming", () => ({
 import * as Notifications from "expo-notifications";
 
 import { useDailyEmotionReminder } from "@/hooks/useDailyEmotionReminder";
-import { hasNotificationPermission } from "@/lib/notifications/registerForPushNotifications";
+import {
+  hasNotificationPermission,
+  notificationPermissionDenied,
+} from "@/lib/notifications/registerForPushNotifications";
 import {
   getReminderDiagnostics,
   nextReminderTime,
@@ -52,6 +65,9 @@ const scheduled = Notifications.scheduleNotificationAsync as jest.Mock;
 const cancelled = Notifications.cancelScheduledNotificationAsync as jest.Mock;
 const listScheduled = Notifications.getAllScheduledNotificationsAsync as jest.Mock;
 const permission = hasNotificationPermission as jest.Mock;
+const denied = notificationPermissionDenied as jest.Mock;
+const grant = () =>
+  (jest.requireMock("@/lib/notifications/registerForPushNotifications") as { __grant: () => void }).__grant();
 
 const reminderIsOnTheDevice = () =>
   listScheduled.mockResolvedValue([{ identifier: "daily-emotion-reminder" }]);
@@ -60,6 +76,7 @@ const reminderIsGone = () => listScheduled.mockResolvedValue([]);
 beforeEach(() => {
   jest.clearAllMocks();
   permission.mockResolvedValue(true);
+  denied.mockResolvedValue(true);
   reminderIsGone();
 });
 
@@ -200,6 +217,28 @@ describe("useDailyEmotionReminder", () => {
 
     await waitFor(() => expect(store.getState().info.snacks).toHaveLength(1));
     expect(store.getState().info.snacks[0].title).toContain("engedélyezd");
+  });
+
+  it("says nothing while the permission has not been asked yet, and arms it once granted", async () => {
+    // Right after logging in: the reminder is on in the stored preferences, and the system's
+    // question is about to be (or is being) answered. The warning used to show up here, right
+    // before the user tapped "Allow".
+    permission.mockResolvedValue(false);
+    denied.mockResolvedValue(false);
+
+    const { store } = await renderHookWithProviders(
+      () => useDailyEmotionReminder(),
+      { store: storeWith({ emotionDailyPrompt: true }) },
+    );
+    await act(async () => {});
+    expect(store.getState().info.snacks).toHaveLength(0);
+    expect(scheduled).not.toHaveBeenCalled();
+
+    permission.mockResolvedValue(true);
+    await act(async () => grant());
+
+    await waitFor(() => expect(scheduled).toHaveBeenCalled());
+    expect(store.getState().info.snacks).toHaveLength(0);
   });
 });
 

@@ -37,6 +37,10 @@ import { isSameCalendarDay } from "@/lib/functions/formatChatDate";
 import { Spacing } from "@/constants/spacing";
 import { useJumpToMessage } from "@/hooks/useJumpToMessage";
 import { useReplyTargets } from "@/hooks/useReplyTargets";
+import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
+import { useKeyboardHeight } from "@/components/KeyboardAwareModal";
+import { getMessageImagePaths } from "@/lib/chat/messageImages";
+import { GifResult, isGiphyUrl } from "@/lib/chat/giphy";
 
 type Message = Tables<"messages">;
 
@@ -82,8 +86,8 @@ export default function ChatScreen() {
   const [oldestLoadedCreatedAt, setOldestLoadedCreatedAt] = useState<string | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
-  const [pendingImage, setPendingImage] =
-    useState<ExpoImagePicker.ImagePickerAsset | null>(null);
+  const [pendingImages, setPendingImages] =
+    useState<ExpoImagePicker.ImagePickerAsset[]>([]);
   const [actionsMessage, setActionsMessage] = useState<Message | null>(null);
   const [reportedMessage, setReportedMessage] = useState<Message | null>(null);
   const [showBlockModal, setShowBlockModal] = useState(false);
@@ -91,6 +95,7 @@ export default function ChatScreen() {
   const mountId = useRef(Date.now()).current;
   const navigation = useNavigation();
   const listRef = useRef<FlatList<Message>>(null);
+  const keyboardHeight = useKeyboardHeight();
 
   useFocusEffect(
     useCallback(() => {
@@ -280,7 +285,11 @@ export default function ChatScreen() {
 
             setMessages((prev) => {
               if (prev.some((m) => m.id === newMessage.id)) return prev;
-              return [newMessage, ...prev];
+              // My own heart coming back: it replaces its stand-in.
+              const rest = prev.filter(
+                (m) => !(m.id < 0 && m.author === newMessage.author && m.text === newMessage.text),
+              );
+              return [newMessage, ...rest];
             });
 
             if (!isHeart && newMessage.author === otherUid && newMessage.to === myUid && otherUid) {
@@ -313,10 +322,10 @@ export default function ChatScreen() {
     };
   }, [myUid, otherUid, hasMessagingEnabled, otherHasMessagingEnabled, loadMessages, dispatch, mountId]);
 
-  // Drafts are kept per chat in redux, the attached image is not — drop it when
-  // the screen is reused for another conversation.
+  // Drafts are kept per chat in redux, the attached images are not — drop them
+  // when the screen is reused for another conversation.
   useEffect(() => {
-    setPendingImage(null);
+    setPendingImages([]);
   }, [otherUid]);
 
   const setDraft = useCallback(
@@ -341,7 +350,8 @@ export default function ChatScreen() {
 
     const name = image.fileName || image.uri.split("?")[0].split("/").pop() || "";
     const extension = name.includes(".") ? name.split(".").pop() : "jpg";
-    const path = `${myUid}/${Date.now()}.${extension}`;
+    const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const path = `${myUid}/${unique}.${extension}`;
 
     const uploadData = await getUploadData(image).catch((error) => {
       console.error("Error reading image:", error);
@@ -363,85 +373,143 @@ export default function ChatScreen() {
     return data?.path ?? null;
   };
 
+  const insertMessage = async (
+    fields: { text: string; image?: string | null; images?: string[] | null; gif?: string | null },
+  ) => {
+    if (!myUid || !otherUid) return null;
+    const { data, error } = await supabase.from("messages").insert({
+      author: myUid,
+      to: otherUid,
+      reply_to: replyingTo?.id ?? null,
+      ...fields,
+    }).select().single();
+
+    if (error || !data) {
+      console.error("Error sending message:", error);
+      dispatch(addSnack({ title: "Az üzenet küldése nem sikerült." }));
+      return null;
+    }
+    setMessages((prev) => {
+      if (prev.some((m) => m.id === data.id)) return prev;
+      return [data, ...prev];
+    });
+    setReplyingTo(null);
+    return data;
+  };
+
   const sendMessage = async (text: string) => {
     if (!myUid || !otherUid || sending || !hasMessagingEnabled || !otherHasMessagingEnabled) return;
-    if (!text && !pendingImage) return;
+    if (!text && pendingImages.length === 0) return;
 
     setSending(true);
 
-    let imagePath: string | null = null;
-    if (pendingImage) {
-      imagePath = await uploadImage(pendingImage);
-      if (!imagePath) {
-        dispatch(addSnack({ title: "A kép feltöltése nem sikerült." }));
+    let imagePaths: string[] = [];
+    if (pendingImages.length > 0) {
+      const uploaded = await Promise.all(pendingImages.map(uploadImage));
+      imagePaths = uploaded.filter((p): p is string => !!p);
+      if (imagePaths.length !== uploaded.length) {
+        dispatch(addSnack({ title: "A képek feltöltése nem sikerült." }));
+        if (imagePaths.length)
+          await supabase.storage.from(MESSAGE_IMAGES_BUCKET).remove(imagePaths);
         setSending(false);
         return;
       }
     }
 
-    const { data, error } = await supabase.from("messages").insert({
-      author: myUid,
-      to: otherUid,
+    // Older app versions only read `image`, so the first picture goes there too.
+    const data = await insertMessage({
       text,
-      image: imagePath,
-      reply_to: replyingTo?.id ?? null,
-    }).select().single();
+      image: imagePaths[0] ?? null,
+      images: imagePaths.length > 1 ? imagePaths : null,
+    });
 
-    if (error) {
-      console.error("Error sending message:", error);
-      dispatch(addSnack({ title: "Az üzenet küldése nem sikerült." }));
-      // Nothing points at the uploaded file anymore, so don't leave it behind.
-      if (imagePath)
-        await supabase.storage.from(MESSAGE_IMAGES_BUCKET).remove([imagePath]);
-    } else if (data) {
-      trackEvent("message_sent", { hasImage: !!imagePath, isReply: !!replyingTo });
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === data.id)) return prev;
-        return [data, ...prev];
+    if (!data) {
+      // Nothing points at the uploaded files anymore, so don't leave them behind.
+      if (imagePaths.length)
+        await supabase.storage.from(MESSAGE_IMAGES_BUCKET).remove(imagePaths);
+    } else {
+      trackEvent("message_sent", {
+        hasImage: imagePaths.length > 0,
+        imageCount: imagePaths.length,
+        isReply: !!data.reply_to,
       });
       clearDraft();
-      setReplyingTo(null);
-      setPendingImage(null);
+      setPendingImages([]);
     }
 
     setSending(false);
   };
 
+  const sendGif = async (gif: GifResult) => {
+    if (!myUid || !otherUid || sending || !hasMessagingEnabled || !otherHasMessagingEnabled) return;
+    if (!isGiphyUrl(gif.url)) return;
+    setSending(true);
+    const data = await insertMessage({ text: "", gif: gif.url });
+    if (data) trackEvent("message_sent", { hasGif: true, isReply: !!data.reply_to });
+    setSending(false);
+  };
+
+  // Hearts show at once and are put back if the server says no. One change per
+  // message at a time, so quick repeated double taps cannot race each other.
+  const heartsInFlight = useRef(new Set<number>());
   const toggleHeart = useCallback(
     async (message: Message) => {
       if (!myUid || !otherUid) return;
+      if (heartsInFlight.current.has(message.id)) return;
+      heartsInFlight.current.add(message.id);
       const heartText = `heart-${message.id}`;
       const myHeartRow = messages.find((m) => m.author === myUid && m.text === heartText);
 
-      if (myHeartRow) {
-        const { error } = await supabase.from("messages").delete().eq("id", myHeartRow.id);
-        if (error) {
-          console.error("Error removing heart:", error);
-          return;
-        }
-        setMessages((prev) => prev.filter((m) => m.id !== myHeartRow.id));
-      } else {
-        const { data, error } = await supabase
-          .from("messages")
-          .insert({
+      try {
+        if (myHeartRow) {
+          setMessages((prev) => prev.filter((m) => m.id !== myHeartRow.id));
+          const { error } = await supabase.from("messages").delete().eq("id", myHeartRow.id);
+          if (error) {
+            console.error("Error removing heart:", error);
+            setMessages((prev) =>
+              prev.some((m) => m.id === myHeartRow.id) ? prev : [myHeartRow, ...prev],
+            );
+          }
+        } else {
+          // A stand-in row (negative id) until the real one comes back.
+          const placeholder: Message = {
+            id: -Date.now(),
             author: myUid,
             to: otherUid,
             text: heartText,
             created_at: message.created_at,
-          })
-          .select()
-          .single();
+            image: null,
+            images: null,
+            gif: null,
+            reply_to: null,
+          };
+          setMessages((prev) => [placeholder, ...prev]);
+          const { data, error } = await supabase
+            .from("messages")
+            .insert({
+              author: myUid,
+              to: otherUid,
+              text: heartText,
+              created_at: message.created_at,
+            })
+            .select()
+            .single();
 
-        if (error) {
-          console.error("Error adding heart:", error);
-          return;
+          setMessages((prev) => {
+            const rest = prev.filter((m) => m.id !== placeholder.id);
+            if (error || !data) return rest;
+            return rest.some((m) => m.id === data.id) ? rest : [data, ...rest];
+          });
+          if (error) {
+            console.error("Error adding heart:", error);
+            dispatch(addSnack({ title: "A szívecske nem sikerült." }));
+          }
         }
-        if (data) {
-          setMessages((prev) => (prev.some((m) => m.id === data.id) ? prev : [data, ...prev]));
-        }
+      } finally {
+        heartsInFlight.current.delete(message.id);
       }
     },
-    [myUid, otherUid, messages],
+    [myUid, otherUid, messages, dispatch],
   );
 
   const deleteMessage = useCallback(async (message: Message) => {
@@ -450,8 +518,9 @@ export default function ChatScreen() {
       console.error("Error deleting message:", error);
       return;
     }
-    if (message.image)
-      await supabase.storage.from(MESSAGE_IMAGES_BUCKET).remove([message.image]);
+    const imagePaths = Array.from(new Set(getMessageImagePaths(message)));
+    if (imagePaths.length)
+      await supabase.storage.from(MESSAGE_IMAGES_BUCKET).remove(imagePaths);
     setMessages((prev) => prev.filter((m) => m.id !== message.id));
   }, []);
 
@@ -460,13 +529,17 @@ export default function ChatScreen() {
     [messages],
   );
 
-  const heartedTexts = useMemo(() => {
-    const set = new Set<string>();
+  // Per heart text ("heart-<id>"): how many hearted it, and whether I did.
+  const { heartCounts, myHeartTexts } = useMemo(() => {
+    const counts = new Map<string, number>();
+    const mine = new Set<string>();
     messages.forEach((m) => {
-      if (m.text.startsWith("heart-")) set.add(m.text);
+      if (!m.text.startsWith("heart-")) return;
+      counts.set(m.text, (counts.get(m.text) ?? 0) + 1);
+      if (m.author === myUid) mine.add(m.text);
     });
-    return set;
-  }, [messages]);
+    return { heartCounts: counts, myHeartTexts: mine };
+  }, [messages, myUid]);
 
   const replyTarget = useReplyTargets("messages", displayMessages);
   const { highlightedId, jumpTo, onScrollToIndexFailed } = useJumpToMessage({
@@ -580,7 +653,9 @@ export default function ChatScreen() {
                   onPress={() =>
                     setSelectedMessageId((prev) => (prev === item.id ? null : item.id))
                   }
-                  hearted={heartedTexts.has(`heart-${item.id}`)}
+                  hearted={heartCounts.has(`heart-${item.id}`)}
+                  heartCount={heartCounts.get(`heart-${item.id}`)}
+                  heartedByMe={myHeartTexts.has(`heart-${item.id}`)}
                   onToggleHeart={() => toggleHeart(item)}
                   onLongPress={() => setActionsMessage(item)}
                   onSwipeReply={() => setReplyingTo(item)}
@@ -623,10 +698,13 @@ export default function ChatScreen() {
           value={draft}
           onChangeText={setDraft}
           onSend={sendMessage}
-          image={pendingImage}
-          onImageChange={setPendingImage}
+          images={pendingImages}
+          onImagesChange={setPendingImages}
+          onSendGif={sendGif}
           disabled={sending || !hasMessagingEnabled || !otherHasMessagingEnabled}
         />
+        {/* Room for the Én/Mi switch over the bottom bar; the keyboard covers the bar. */}
+        <View style={{ height: keyboardHeight > 0 ? 0 : MODE_SWITCH_CLEARANCE }} />
       </ThemedView>
 
       {!!otherUid && (
@@ -666,6 +744,15 @@ export default function ChatScreen() {
       <MessageActionsSheet
         visible={!!actionsMessage}
         onDismiss={() => setActionsMessage(null)}
+        hearted={!!actionsMessage && myHeartTexts.has(`heart-${actionsMessage.id}`)}
+        onToggleHeart={
+          actionsMessage
+            ? () => {
+                toggleHeart(actionsMessage);
+                setActionsMessage(null);
+              }
+            : undefined
+        }
         onDelete={
           actionsMessage && actionsMessage.author === myUid
             ? () => {

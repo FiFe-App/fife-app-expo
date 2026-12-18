@@ -1,33 +1,49 @@
 import { Tables } from "@/database.types";
 import { Link } from "expo-router";
 import getMessagePreview from "@/lib/functions/getMessagePreview";
+import { getMessageImagePaths } from "@/lib/chat/messageImages";
+import { useSignedUrls } from "@/hooks/useSignedUrls";
 import { RootState } from "@/redux/store";
-import React, { useEffect, useRef } from "react";
-import { Pressable, View, StyleSheet } from "react-native";
-import { Card, Icon, Text, useTheme } from "react-native-paper";
+import { Image } from "expo-image";
+import React, { useEffect, useRef, useState } from "react";
+import { Animated, Pressable, View, StyleSheet } from "react-native";
+import { ActivityIndicator, Card, Icon, Text, useTheme } from "react-native-paper";
 import { useSelector } from "react-redux";
 import ProfileImage from "../ProfileImage";
-import SupabaseImage from "../SupabaseImage";
 import UrlText from "../UrlText";
+import { ImageViewerModal } from "./ImageViewerModal";
 import { SwipeToReply } from "./SwipeToReply";
 
 // The fields both 1:1 messages and group chat messages have.
 type Message = Pick<Tables<"messages">, "id" | "author" | "created_at" | "text" | "reply_to"> & {
   image?: string | null;
+  images?: string[] | null;
+  gif?: string | null;
 };
 type AuthorProfile = Pick<Tables<"profiles">, "id" | "full_name" | "username" | "avatar_url">;
 
 const AUTHOR_AVATAR_SIZE = 32;
 
-const DOUBLE_TAP_DELAY = 250;
+/** Two taps closer than this are a double tap (the platforms' own window is ~300 ms). */
+const DOUBLE_TAP_DELAY = 300;
+const HEART_COLOR = "#e0245e";
+
+const MESSAGE_IMAGES_BUCKET = "messageImages";
+/** Width of the picture area in a bubble. */
+const MEDIA_WIDTH = 220;
+const GRID_GAP = 3;
+/** A grid shows this many tiles; the last one counts the rest. */
+const MAX_GRID_TILES = 4;
 
 interface MessageItemProps {
   message: Message;
   selected: boolean;
   onPress: () => void;
   hearted: boolean;
-  /** Group chats: how many people hearted it; shown next to the heart when more than one. */
+  /** How many people hearted it; shown next to the heart when more than one. */
   heartCount?: number;
+  /** Whether my own heart is on it: a double tap then takes it back, without the heart pop. */
+  heartedByMe?: boolean;
   onToggleHeart: () => void;
   /** Opens the message's actions; leave it out when there are none to offer. */
   onLongPress?: () => void;
@@ -57,6 +73,7 @@ export function MessageItem({
   onPress,
   hearted,
   heartCount,
+  heartedByMe = hearted,
   onToggleHeart,
   onLongPress,
   onSwipeReply,
@@ -75,7 +92,13 @@ export function MessageItem({
   const authorName = author?.full_name || author?.username || "Ismeretlen";
 
   const tapTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const didLongPressRef = useRef(false);
+  // The big heart that pops over the bubble when a double tap hearts it.
+  const [heartPop] = useState(() => new Animated.Value(0));
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  const imagePaths = getMessageImagePaths(message);
+  const imageUrls = useSignedUrls(MESSAGE_IMAGES_BUCKET, imagePaths);
+  const hasMedia = imagePaths.length > 0 || !!message.gif;
 
   useEffect(() => {
     return () => {
@@ -83,19 +106,24 @@ export function MessageItem({
     };
   }, []);
 
-  const handlePress = () => {
-    if (didLongPressRef.current) {
-      didLongPressRef.current = false;
-      return;
-    }
+  // A double tap hearts the message wherever it lands, pictures included; a
+  // single tap does `onSingleTap` (show the time, or open the picture).
+  // (No press follows a long press: the platforms leave it out themselves. A
+  // guard here for it used to stay set and swallow the next tap, so the
+  // double tap after a long press never came through.)
+  const handlePress = (onSingleTap: () => void = onPress) => {
     if (tapTimeout.current) {
       clearTimeout(tapTimeout.current);
       tapTimeout.current = null;
+      if (!heartedByMe) {
+        heartPop.setValue(0);
+        Animated.timing(heartPop, { toValue: 1, duration: 700, useNativeDriver: true }).start();
+      }
       onToggleHeart();
     } else {
       tapTimeout.current = setTimeout(() => {
         tapTimeout.current = null;
-        onPress();
+        onSingleTap();
       }, DOUBLE_TAP_DELAY);
     }
   };
@@ -105,7 +133,6 @@ export function MessageItem({
       clearTimeout(tapTimeout.current);
       tapTimeout.current = null;
     }
-    didLongPressRef.current = true;
     onLongPress?.();
   };
 
@@ -189,37 +216,66 @@ export function MessageItem({
               backgroundColor: colors[isMyMessage ? "my" : "their"].backgroundColor
             },
           ]}
-          onPress={handlePress}
+          onPress={() => handlePress()}
           onLongPress={handleLongPress}
         >
-          <Card.Content style={styles.content}>
-            {!!message.image && (
-              <SupabaseImage
-                bucket="messageImages"
-                path={message.image}
-                signed
-                modal
-                resizeMode="cover"
-                style={[styles.image, !!message.text && styles.imageWithText]}
+          <Card.Content style={[styles.content, hasMedia && styles.mediaContent]}>
+            {imagePaths.length > 0 && (
+              <ImageGrid
+                urls={imageUrls}
+                withText={!!message.text || !!message.gif}
+                onTilePress={(index) => handlePress(() => setViewerIndex(index))}
+                onLongPress={handleLongPress}
+              />
+            )}
+            {!!message.gif && (
+              <GifView
+                url={message.gif}
+                withText={!!message.text}
+                onPress={() => handlePress()}
+                onLongPress={handleLongPress}
               />
             )}
             {!!message.text && (
               <UrlText
                 text={message.text}
-                style={{ color: colors[isMyMessage ? "my" : "their"].color }}
+                style={[
+                  { color: colors[isMyMessage ? "my" : "their"].color },
+                  hasMedia && styles.textUnderMedia,
+                ]}
               />
             )}
           </Card.Content>
         </Card>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.heartPop,
+            {
+              opacity: heartPop.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+              transform: [
+                {
+                  scale: heartPop.interpolate({
+                    inputRange: [0, 0.25, 0.4, 1],
+                    outputRange: [0.3, 1.25, 1, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
+          <Icon source="heart" size={48} color={HEART_COLOR} />
+        </Animated.View>
         {hearted && (
           <View
+            testID="message-heart"
             style={[
               styles.heartBadge,
               isMyMessage ? { right: 4 } : { left: 4 },
               { backgroundColor: theme.colors.surface },
             ]}
           >
-            <Icon source="heart" size={14} color="#e0245e" />
+            <Icon source="heart" size={14} color={HEART_COLOR} />
             {!!heartCount && heartCount > 1 && (
               <Text variant="labelSmall" style={[styles.heartCount, { color: theme.colors.onSurface }]}>
                 {heartCount}
@@ -260,9 +316,119 @@ export function MessageItem({
   );
 
   return (
-    <SwipeToReply enabled={!!onSwipeReply} onReply={() => onSwipeReply?.()}>
-      {row}
-    </SwipeToReply>
+    <>
+      <SwipeToReply enabled={!!onSwipeReply} onReply={() => onSwipeReply?.()}>
+        {row}
+      </SwipeToReply>
+      {imagePaths.length > 0 && (
+        <ImageViewerModal
+          visible={viewerIndex !== null}
+          urls={imageUrls}
+          initialIndex={viewerIndex ?? 0}
+          onDismiss={() => setViewerIndex(null)}
+        />
+      )}
+    </>
+  );
+}
+
+interface ImageGridProps {
+  urls: (string | null)[];
+  withText: boolean;
+  onTilePress: (index: number) => void;
+  onLongPress: () => void;
+}
+
+/** One picture on its own, two side by side, more in a 2×2 grid with a "+N" tile. */
+function ImageGrid({ urls, withText, onTilePress, onLongPress }: ImageGridProps) {
+  const theme = useTheme();
+  const count = urls.length;
+  const shown = urls.slice(0, MAX_GRID_TILES);
+  const hidden = count - shown.length;
+
+  const tileSize = (index: number) => {
+    if (count === 1) return { width: MEDIA_WIDTH, height: MEDIA_WIDTH };
+    const half = (MEDIA_WIDTH - GRID_GAP) / 2;
+    if (count === 2) return { width: half, height: MEDIA_WIDTH * 0.75 };
+    // Three pictures: the first spans the top row.
+    if (count === 3 && index === 0) return { width: MEDIA_WIDTH, height: half };
+    return { width: half, height: half };
+  };
+
+  return (
+    <View style={[styles.grid, withText && styles.mediaWithText]}>
+      {shown.map((url, index) => {
+        const isLast = index === shown.length - 1 && hidden > 0;
+        return (
+          <Pressable
+            key={index}
+            onPress={() => onTilePress(index)}
+            onLongPress={onLongPress}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`Kép ${index + 1} / ${count}`}
+            accessibilityHint="Koppints duplán a szívecskéhez"
+            style={[tileSize(index), styles.tile, { backgroundColor: theme.colors.surfaceVariant }]}
+          >
+            {url ? (
+              <Image
+                source={url}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+              />
+            ) : (
+              <ActivityIndicator style={StyleSheet.absoluteFill} />
+            )}
+            {isLast && (
+              <View style={styles.moreOverlay}>
+                <Text variant="titleLarge" style={styles.moreText}>
+                  +{hidden}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+interface GifViewProps {
+  url: string;
+  withText: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
+}
+
+function GifView({ url, withText, onPress, onLongPress }: GifViewProps) {
+  const theme = useTheme();
+  const [aspectRatio, setAspectRatio] = useState(1);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole="image"
+      accessibilityLabel="GIF"
+      accessibilityHint="Koppints duplán a szívecskéhez"
+      style={[
+        styles.tile,
+        withText && styles.mediaWithText,
+        { width: MEDIA_WIDTH, aspectRatio, backgroundColor: theme.colors.surfaceVariant },
+      ]}
+    >
+      <Image
+        source={url}
+        style={StyleSheet.absoluteFill}
+        contentFit="cover"
+        autoplay
+        cachePolicy="memory-disk"
+        onLoad={(e) => {
+          const { width, height } = e.source;
+          if (width && height) setAspectRatio(Math.max(0.5, Math.min(2, width / height)));
+        }}
+      />
+    </Pressable>
   );
 }
 
@@ -306,13 +472,39 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
-  image: {
-    width: 220,
-    height: 220,
-    borderRadius: 8,
+  mediaContent: {
+    paddingVertical: 4,
+    paddingHorizontal: 4,
   },
-  imageWithText: {
-    marginBottom: 8,
+  grid: {
+    width: MEDIA_WIDTH,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: GRID_GAP,
+  },
+  tile: {
+    borderRadius: 8,
+    overflow: "hidden",
+  },
+  mediaWithText: {
+    marginBottom: 6,
+  },
+  textUnderMedia: {
+    paddingHorizontal: 8,
+    paddingBottom: 4,
+  },
+  moreOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  moreText: {
+    color: "white",
   },
   time: {
     marginLeft: 4,
@@ -343,6 +535,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
+  },
+  heartPop: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
   },
   heartCount: {
     marginLeft: 2,

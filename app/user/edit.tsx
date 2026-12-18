@@ -15,26 +15,25 @@ import {
 import createThumbnail from "@/lib/functions/createThumbnail";
 import getUploadData from "@/lib/functions/getUploadData";
 import { supabase } from "@/lib/supabase/supabase";
+import { maskLocation } from "@/lib/location/maskLocation";
 import { useMyBuzinesses } from "@/hooks/useMyBuzinesses";
+import { useLogout } from "@/hooks/useLogout";
 import { addSnack, showLoading, hideLoading, setOptions, clearOptions } from "@/redux/reducers/infoReducer";
-import { setName, setUserData, setLocation, logout } from "@/redux/reducers/userReducer";
-import { clearBuziness, clearBuzinessSearchParams } from "@/redux/reducers/buzinessReducer";
-import { clearTutorialState } from "@/redux/reducers/tutorialReducer";
-import { clearEmotionLogs } from "@/redux/reducers/emotionLogsReducer";
-import { clearChatReadState, clearDrafts } from "@/redux/reducers/chatReducer";
+import { setName, setUserData, setLocation } from "@/redux/reducers/userReducer";
 import { RootState } from "@/redux/store";
 import { UserState, CircleType } from "@/redux/store.type";
 import { PostgrestSingleResponse } from "@supabase/supabase-js";
 import * as ExpoImagePicker from "expo-image-picker";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { ScrollView, View, Platform } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View, Platform } from "react-native";
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Button, IconButton, Surface } from "react-native-paper";
 import { Tabs, TabScreen, TabsProvider } from "react-native-paper-tabs";
 import { useDispatch, useSelector } from "react-redux";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
+import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 type UserInfo = Partial<Tables<"profiles">>;
 type Tab = "bizniszeim" | "adatok" | "beallitasok";
@@ -50,8 +49,19 @@ export default function Index() {
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | undefined>(undefined);
   const [locationMenuVisible, setLocationMenuVisible] = useState(false);
   const [userLocation, setUserLocation] = useState<CircleType | undefined>();
-  const [activeTab, setActiveTab] = useState<Tab>(TAB_ORDER[0]);
+  // `?tab=beallitasok` opens straight on that tab — the Én side's
+  // "Beállítások" menu item links here.
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const initialTab: Tab = TAB_ORDER.includes(tabParam as Tab) ? (tabParam as Tab) : TAB_ORDER[0];
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab);
+  // Follow a new ?tab= while the screen stays mounted (the tabs remount by key).
+  const [appliedTab, setAppliedTab] = useState<Tab>(initialTab);
+  if (appliedTab !== initialTab) {
+    setAppliedTab(initialTab);
+    setActiveTab(initialTab);
+  }
   const dispatch = useDispatch();
+  const signOut = useLogout();
   const { buzinesses, loading: buzinessesLoading } = useMyBuzinesses(myUid);
   const contactEditRef = useRef<{
     saveContacts: () => Promise<
@@ -122,23 +132,8 @@ export default function Index() {
             title: "Hogy látják a profilom mások",
           },
           {
-            icon: "archive",
-            onPress: () => router.push("/user/saved-buzinesses"),
-            title: "Mentett bizniszek",
-          },
-          {
             icon: "exit-run",
-            onPress: async () => {
-              await supabase.auth.signOut();
-              dispatch(logout());
-              dispatch(clearBuziness());
-              dispatch(clearTutorialState());
-              dispatch(clearBuzinessSearchParams());
-              dispatch(clearEmotionLogs());
-              dispatch(clearDrafts());
-              dispatch(clearChatReadState());
-              router.navigate("/");
-            },
+            onPress: signOut,
             title: "Kijelentkezés",
           },
         ]),
@@ -146,7 +141,7 @@ export default function Index() {
       return () => {
         dispatch(clearOptions());
       };
-    }, [dispatch, myUid]),
+    }, [dispatch, myUid, signOut]),
   );
 
   const save = useCallback(async () => {
@@ -178,6 +173,9 @@ export default function Index() {
           dispatch(hideLoading());
           return;
         }
+        // Never the exact point: the centre of a ~500 m cell, as the server
+        // stores it anyway (lib/location/maskLocation.ts).
+        const masked = userLocation ? maskLocation(userLocation.location) : null;
         // location/location_radius_m are not in the authenticated SELECT
         // grant, so they must be written via a SECURITY DEFINER function
         const { error: locError } = await supabase.rpc(
@@ -185,8 +183,8 @@ export default function Index() {
           // NULLs clear the location; the generated types cannot express
           // nullable function arguments.
           {
-            lat: userLocation?.location.latitude ?? null,
-            long: userLocation?.location.longitude ?? null,
+            lat: masked?.latitude ?? null,
+            long: masked?.longitude ?? null,
             radius_m: userLocation?.radius ?? null,
           } as { lat: number; long: number; radius_m: number },
         );
@@ -197,16 +195,16 @@ export default function Index() {
         else
           dispatch(
             setLocation(
-              userLocation
+              userLocation && masked
                 ? {
-                  latitude: userLocation.location.latitude,
-                  longitude: userLocation.location.longitude,
+                  latitude: masked.latitude,
+                  longitude: masked.longitude,
                   radius: userLocation.radius,
                 }
                 : null,
             ),
           );
-        setProfile({ ...profile, location: userLocation?.location || null });
+        setProfile({ ...profile, location: masked });
         dispatch(setName(profile?.full_name));
         console.log(res);
         dispatch(hideLoading());
@@ -348,7 +346,7 @@ export default function Index() {
 
   if (myUid)
     return (
-      <ThemedView style={{ flex: 1, paddingBottom: Spacing.xxl }}>
+      <ThemedView style={{ flex: 1, paddingBottom: MODE_SWITCH_CLEARANCE }}>
         {/* iOS uses the ScrollView's automaticallyAdjustKeyboardInsets; this app
             is edge-to-edge on Android where that prop is a no-op and the window
             does not resize, so Android needs an active KeyboardAvoidingView.
@@ -367,12 +365,15 @@ export default function Index() {
               tab bar has nothing to size against and never shows up. */}
           <View style={{ flex: 1 }}>
             <TabsProvider
-              defaultIndex={0}
+              // defaultIndex only counts on mount: a new ?tab= while this
+              // screen is already open has to remount the tabs to take effect.
+              key={initialTab}
+              defaultIndex={TAB_ORDER.indexOf(initialTab)}
               onChangeIndex={(index) => setActiveTab(TAB_ORDER[index])}
             >
               <Tabs style={{}}>
                 <TabScreen label="Adatok">
-                  <ScrollView
+                  <KeyboardAwareScrollView
                     style={{ flex: 1 }}
                     contentContainerStyle={{ padding: Spacing.sm }}
                     keyboardShouldPersistTaps="handled"
@@ -430,24 +431,24 @@ export default function Index() {
                       setLocationMenuVisible={setLocationMenuVisible}
                       contactEditRef={contactEditRef}
                     />
-                  </ScrollView>
+                  </KeyboardAwareScrollView>
                 </TabScreen>
 
                 <TabScreen label="Bizniszeim">
-                  <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
+                  <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
                     <MyBuzinesses
                       buzinesses={buzinesses}
                       loading={buzinessesLoading}
                       myProfile
                       name={profile.full_name ?? undefined}
                     />
-                  </ScrollView>
+                  </KeyboardAwareScrollView>
                 </TabScreen>
                 <TabScreen label="Beállítások">
-                  <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
+                  <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
                     <BeallitasokTab />
                     <VersionFooter />
-                  </ScrollView>
+                  </KeyboardAwareScrollView>
                 </TabScreen>
               </Tabs>
             </TabsProvider>

@@ -58,11 +58,11 @@ export default function Root({ children }: PropsWithChildren) {
 }
 
 const responsiveBackground = `
-body {
-  background-color: #fff;
+html, body {
+  background-color: #FFF8EE;
 }
 @media (prefers-color-scheme: dark) {
-  body {
-    background-color: #000;
+  html, body {
+    background-color: #1e1b16;
   }
 }`;

@@ -1,4 +1,5 @@
 import { Spacing } from "@/constants/spacing";
+import Stitch from "@/components/Stitch";
 import { useRef, useState } from "react";
 import { Image, View } from "react-native";
 import { Button, Card, IconButton, TextInput, TouchableRipple } from "react-native-paper";
@@ -7,7 +8,7 @@ import { useEmotionLog } from "@/hooks/useEmotionLog";
 import { useNotificationPrefs } from "@/hooks/useNotificationPrefs";
 import { emotionByRate } from "@/constants/emotions";
 import EmotionPicker from "@/components/EmotionPicker";
-import { Link } from "expo-router";
+import { Link, type Href } from "expo-router";
 
 interface EmotionCheckCardProps {
   // Called with the note input's container ref when it's focused, so a
@@ -28,29 +29,67 @@ export default function EmotionCheckCard({ onNoteFocus }: EmotionCheckCardProps)
 function EmotionCheckCardInner({ onNoteFocus }: EmotionCheckCardProps) {
   const { shouldShowCard, saveLog, logs, targetDate } = useEmotionLog();
   const todayLog = logs.find((l) => l.log_date === targetDate);
+  return (
+    <EmotionCheckCardView
+      todayLog={todayLog}
+      showForm={shouldShowCard && !todayLog}
+      onSave={saveLog}
+      onNoteFocus={onNoteFocus}
+      historyHref="/user/emotion-history"
+    />
+  );
+}
+
+interface EmotionCheckCardViewProps extends EmotionCheckCardProps {
+  /** Today's saved entry, if there is one. */
+  todayLog?: { rate: number; note?: string | null };
+  /** Whether to ask "Hogy vagy ma?" (no entry yet and it is time to ask). */
+  showForm: boolean;
+  onSave: (rate: number, note?: string) => unknown;
+  /** Where the header leads (the history); without it the header is plain. */
+  historyHref?: Href;
+}
+
+/**
+ * The card itself, with no storage of its own: it shows the entry it is given
+ * or the picker, and hands a new entry to onSave. The landing page drives it
+ * with local state as a live demo.
+ */
+export function EmotionCheckCardView({
+  todayLog,
+  showForm,
+  onSave,
+  onNoteFocus,
+  historyHref,
+}: EmotionCheckCardViewProps) {
   const [selectedRate, setSelectedRate] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const noteContainerRef = useRef<View>(null);
 
-  const showForm = shouldShowCard && !todayLog;
-
   const handleSave = async () => {
     if (selectedRate === null) return;
-    await saveLog(selectedRate, note.trim() || undefined);
+    await onSave(selectedRate, note.trim() || undefined);
   };
+
+  const header = (
+    <View style={{ flex:1,flexDirection:"row",alignItems:"center", paddingHorizontal:Spacing.md }}>
+      <ThemedText style={{flex:1}} type="subtitle">{showForm ? "Hogy vagy ma?" : ("Napló - "+ new Date().toLocaleDateString("hu-HU"))}</ThemedText>
+      <IconButton
+        icon="calendar-month"
+      />
+    </View>
+  );
 
   return (
     <Card style={{ marginVertical: Spacing.sm }} elevation={1}>
-      <Link asChild href="/user/emotion-history">
-        <TouchableRipple>
-          <View style={{ flex:1,flexDirection:"row",alignItems:"center", paddingHorizontal:Spacing.md }}>
-            <ThemedText style={{flex:1}} type="subtitle">{showForm ? "Hogy vagy ma?" : ("Napló - "+ new Date().toLocaleDateString("hu-HU"))}</ThemedText>
-            <IconButton
-              icon="calendar-month"
-            />
-          </View>
-        </TouchableRipple>
-      </Link>
+      <Stitch/>
+      {historyHref ? (
+        <Link asChild href={historyHref}>
+          <TouchableRipple>{header}</TouchableRipple>
+        </Link>
+      ) : (
+        header
+      )}
       {todayLog ? (
         <Card.Content>
           <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.md }}>

@@ -1,8 +1,15 @@
 import InfoLayer from "@/components/InfoLayer";
 import { SplashAnimation } from "@/components/SplashAnimation";
 import BottomNavigation from "@/components/navigation/BottomNavigation";
+import NewRequestModal from "@/components/requests/NewRequestModal";
 import { persistor, store } from "@/redux/store";
-import { Stack, usePathname, useRouter, useSegments, type NativeStackHeaderProps } from "expo-router";
+import { Stack, usePathname, useRootNavigationState, useRouter, useSegments, type NativeStackHeaderProps } from "expo-router";
+import {
+  dismissNotificationsFor,
+  markOpenedFromNotification,
+  navigationFor,
+  setCurrentPath,
+} from "@/lib/notifications/notificationRouting";
 import * as Notifications from "expo-notifications";
 import React, { useEffect } from "react";
 import { useFonts } from "expo-font";
@@ -13,7 +20,8 @@ import { PersistGate } from "redux-persist/integration/react";
 import { ThemedView } from "@/components/ThemedView";
 import { getTheme } from "@/assets/theme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { NavigationBar } from "expo-navigation-bar";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Piazzolla from "@/assets/fonts/Piazzolla.ttf";
 import PiazzollaRegular from "@/assets/fonts/Piazzolla-Regular.ttf";
@@ -47,6 +55,9 @@ import UpdateAvailableCard from "@/components/version/UpdateAvailableCard";
 import InAppMessageDialog from "@/components/InAppMessageDialog";
 import { emotionAvailable } from "@/constants/emotionTiming";
 import { initAnalytics, screenNameFromSegments, trackEvent } from "@/lib/analytics";
+import { MODE_HOME, modeForPath } from "@/lib/mode/appMode";
+import { useAppLock } from "@/hooks/useAppLock";
+import AppLockScreen from "@/components/AppLockScreen";
 
 initAnalytics();
 
@@ -62,6 +73,9 @@ function HomeHeader({ mode = "biznisz" }: { mode?: SearchMode }) {
   );
 }
 
+/** The notification taps already acted on in this run (see handleResponse in RootContent). */
+const handledNotificationResponses = new Set<string>();
+
 function RootContent() {
   const pathname = usePathname();
   const segments = useSegments();
@@ -70,7 +84,9 @@ function RootContent() {
   const userThemePreference = useSelector((state: RootState) => state.user.themePreference);
   const { uid, messagingEnabled } = useSelector((state: RootState) => state.user);
   const lastReadAt = useSelector((state: RootState) => state.chat.lastReadAt);
+  const searchView = useSelector((state: RootState) => state.search.view);
   const { statusBarColor, bottomBarColor } = useSelector((state: RootState) => state.info);
+  const insets = useSafeAreaInsets();
   const hasInitialized = React.useRef(false);
 
   // Anonymous screen views, by route pattern ("/user/[uid]"), never the
@@ -94,6 +110,11 @@ function RootContent() {
   useLastRoute();
   const { loadFromServer: loadSettings } = useUserSettings();
   const versionGate = useAppVersionGate();
+  // The app-zár guards Én mód — the private side with the journal — for a
+  // signed-in user. Mi (chat, search, the community) is what people open in
+  // public, so it never asks; signed out there is nothing private at all.
+  const appLockEnabled = useSelector((state: RootState) => state.app.appLockEnabled);
+  const appLock = useAppLock(!!appLockEnabled && !!uid, modeForPath(pathname) === "en");
 
   // Manage Supabase token auto-refresh and offline sync on foreground
   useEffect(() => {
@@ -227,14 +248,52 @@ function RootContent() {
   }, [uid, dispatch]);
 
   const router = useRouter();
+  // Navigating before the root navigator has mounted throws, and a cold start
+  // from a notification asks for exactly that: the tap is known before the
+  // router is. The page waits here until it can be opened.
+  const routerReady = !!useRootNavigationState()?.key;
+  const routerReadyRef = React.useRef(false);
+  const pendingNotificationUrl = React.useRef<string | null>(null);
+  const pathnameRef = React.useRef(pathname);
+
+  const openNotificationUrl = React.useCallback(
+    (url: string) => {
+      try {
+        const how = navigationFor(pathnameRef.current, url);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (how === "push") router.push(url as any);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        else if (how === "replace") router.replace(url as any);
+      } catch (error) {
+        console.warn("Could not open the notification's page:", error);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     const handleResponse = (response: Notifications.NotificationResponse) => {
+      // Only a tap on the notification itself opens its page, not a dismissal.
+      if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+      // A tap that opens the app arrives twice (the listener and the "last response" below), and
+      // the last response stays readable for the rest of the run: each one is acted on once, or
+      // the evening reminder's "/me" was opened again on top of the home screen.
+      const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
+      if (handledNotificationResponses.has(key)) return;
+      handledNotificationResponses.add(key);
+      try {
+        Notifications.clearLastNotificationResponse();
+      } catch {
+        // Older native module: the identifier check above is enough.
+      }
       const data = response.notification.request.content.data as Record<string, unknown> | undefined;
       const url = data?.url;
-      if (typeof url === "string" && url.length > 0) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        router.push(url as any);
+      if (typeof url === "string" && url.startsWith("/")) {
+        // Before anything else: the cold-start restore (useLastRoute) must not
+        // carry the user off to last session's screen after this.
+        markOpenedFromNotification();
+        if (routerReadyRef.current) openNotificationUrl(url);
+        else pendingNotificationUrl.current = url;
       }
     };
 
@@ -246,7 +305,24 @@ function RootContent() {
       return () => subscription.remove();
     }
     return undefined;
-  }, [router]);
+  }, [openNotificationUrl]);
+
+  // A tap that came in before the router was up is opened as soon as it is.
+  useEffect(() => {
+    routerReadyRef.current = routerReady;
+    const url = pendingNotificationUrl.current;
+    if (!routerReady || !url) return;
+    pendingNotificationUrl.current = null;
+    openNotificationUrl(url);
+  }, [routerReady, openNotificationUrl]);
+
+  // The foreground handler needs to know which chat is open, and opening a chat
+  // clears that conversation's notifications from the tray.
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    setCurrentPath(pathname);
+    if (Platform.OS !== "web") dismissNotificationsFor(pathname);
+  }, [pathname]);
 
   // Load and sync emotion logs on login
   useEffect(() => {
@@ -259,14 +335,30 @@ function RootContent() {
   const isDarkMode =
     userThemePreference === "dark" ||
     (userThemePreference === "auto" && deviceColorScheme === "dark");
-  const theme = getTheme(isDarkMode);
+  // Én (private) and Mi (community) each get their own palette, so the user
+  // can always tell which side of the app they are on.
+  // Signed out (login, registration, a shared biznisz page) the app keeps its
+  // original look — the login wall is not part of either side.
+  const appMode = uid ? modeForPath(pathname) : "en";
+  const theme = getTheme(isDarkMode, appMode);
 
   useEffect(() => {
     if (pathname.includes("csatlakozom") || pathname=="/")
       dispatch(setStatusBarColor(theme.colors.background));
     else
       dispatch(setStatusBarColor(theme.colors.surface));
-  }, [isDarkMode, theme.colors.background, bottomBarColor, dispatch, pathname]);
+  }, [isDarkMode, theme.colors.background, theme.colors.surface, bottomBarColor, dispatch, pathname]);
+
+  // On web the app lives in a scroller inside <body>. Mobile browsers show the
+  // page's own background wherever their bars collapse or float while scrolling,
+  // so paint it in the app's colour rather than +html.tsx's OS-based default,
+  // which would flash black at the bottom for a dark-mode phone on a light app.
+  const pageBackground = statusBarColor || theme.colors.background;
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    document.documentElement.style.backgroundColor = pageBackground;
+    document.body.style.backgroundColor = pageBackground;
+  }, [pageBackground]);
 
   // A blocked build never reaches the router: an old client talking to a
   // backend it no longer matches is exactly what the gate exists to stop.
@@ -313,9 +405,17 @@ function RootContent() {
         <ThemedView type="card" style={{ width: "100%", flex: 1, alignContent: "center", backgroundColor: theme.colors.background }}>
           <View style={pathname == "/" ? { flex: 1 } : { maxWidth: 600, width: "100%", flex: 1, alignSelf: "center" }}>
             <InfoLayer />
+            <NewRequestModal />
 
             <Stack
-              screenOptions={{ header: (props: NativeStackHeaderProps) => <MyAppbar title={props.options.title} /> }}
+              screenOptions={{
+                header: (props: NativeStackHeaderProps) => <MyAppbar title={props.options.title} />,
+                // Screens left behind in the stack stop re-rendering until they
+                // are shown again. Without it every one of them re-renders when
+                // the Én/Mi theme flips, which is most of what makes the
+                // switch slow once both sides have been visited.
+                freezeOnBlur: true,
+              }}
             >
               <Stack.Protected guard={!!uid}>
                 <Stack.Screen
@@ -327,17 +427,15 @@ function RootContent() {
                   options={{ header: () => <HomeHeader /> }}
                 />
                 <Stack.Screen
-                  name="fifeRadar"
-                  options={{ header: () => <HomeHeader mode="fife" /> }}
-                />
-                <Stack.Screen
-                  name="biznisz/index"
-                  options={{ title: "Bizniszek keresése" }}
+                  name="kerelmek/[id]"
+                  options={{ title: "Kérés" }}
                 />
 
                 <Stack.Screen
                   name="search"
-                  options={{ headerShown: true }}
+                  // One screen whatever it shows (the chips, queries and filters never route),
+                  // so even getting there is a cut, not a slide.
+                  options={{ headerShown: true, animation: "none" }}
                 />
 
                 <Stack.Screen
@@ -365,6 +463,10 @@ function RootContent() {
                   options={{ title: "Üzenet" }}
                 />
                 <Stack.Screen
+                  name="chat/beszelgetnek"
+                  options={{ title: "Beszélgetnék valakivel" }}
+                />
+                <Stack.Screen
                   name="group/[id]"
                   options={{ title: "Csoport" }}
                 />
@@ -375,6 +477,10 @@ function RootContent() {
                 <Stack.Screen
                   name="user/get-help"
                   options={{ title: "Segítség kell?" }}
+                />
+                <Stack.Screen
+                  name="beallitasok"
+                  options={{ title: "Beállítások" }}
                 />
               </Stack.Protected>
               <Stack.Protected guard={!uid}>
@@ -420,7 +526,9 @@ function RootContent() {
                         {/* Only inside the app itself — the nudge has no business on the
                 public landing page or in the middle of signing up. */}
             {versionGate.updateAvailable && versionGate.status && !!uid &&
-              pathname !== "/" && !pathname.includes("csatlakozom") && (
+              pathname !== "/" && !pathname.includes("csatlakozom") &&
+              // It would sit on the map's buttons and card: the search map is no place for it.
+              !(pathname === "/search" && searchView === "map") && (
               <UpdateAvailableCard
                 status={versionGate.status}
                 onDismiss={versionGate.dismissUpdate}
@@ -430,6 +538,36 @@ function RootContent() {
             {!!uid && <InAppMessageDialog />}
           </View>
         </ThemedView>
+        <View style={{bottom:0,height:30,width:"100%",backgroundColor:theme.colors.elevation.level1,position:"absolute",zIndex:-1}}/>
+        {/* Android's system navigation bar. The app draws edge to edge (Expo SDK 54+), so the bar
+            has no colour of its own: what lies under it is its background, and only its buttons
+            can be set (setBackgroundColorAsync / setButtonStyleAsync are gone). The buttons follow
+            the app's own light/dark choice, not the phone's. */}
+        {Platform.OS === "android" && (
+          <>
+            <NavigationBar style={isDarkMode ? "light" : "dark"} />
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                bottom: 0,
+                width: "100%",
+                height: insets.bottom,
+                backgroundColor: bottomBarColor || theme.colors.background,
+                zIndex: -1,
+              }}
+            />
+          </>
+        )}
+
+        {appLock.locked && (
+          <AppLockScreen
+            onUnlock={appLock.unlock}
+            // The lock covers the whole screen, bar included, so it has to
+            // offer its own way back to the side that needs no unlocking.
+            onLeave={() => router.navigate(MODE_HOME.mi)}
+          />
+        )}
       </SafeAreaView>
     </PaperProvider>
   );

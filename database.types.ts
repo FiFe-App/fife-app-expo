@@ -547,6 +547,7 @@ export type Database = {
         Row: {
           author: string
           created_at: string
+          gif: string | null
           group_id: string
           id: number
           reply_to: number | null
@@ -555,6 +556,7 @@ export type Database = {
         Insert: {
           author: string
           created_at?: string
+          gif?: string | null
           group_id: string
           id?: never
           reply_to?: number | null
@@ -563,6 +565,7 @@ export type Database = {
         Update: {
           author?: string
           created_at?: string
+          gif?: string | null
           group_id?: string
           id?: never
           reply_to?: number | null
@@ -708,12 +711,41 @@ export type Database = {
           },
         ]
       }
+      landing_comments: {
+        Row: {
+          author: string
+          client_hash: string | null
+          created_at: string
+          hidden: boolean
+          id: string
+          text: string
+        }
+        Insert: {
+          author: string
+          client_hash?: string | null
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          text: string
+        }
+        Update: {
+          author?: string
+          client_hash?: string | null
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          text?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           author: string
           created_at: string
+          gif: string | null
           id: number
           image: string | null
+          images: string[] | null
           reply_to: number | null
           text: string
           to: string | null
@@ -721,8 +753,10 @@ export type Database = {
         Insert: {
           author: string
           created_at?: string
+          gif?: string | null
           id?: number
           image?: string | null
+          images?: string[] | null
           reply_to?: number | null
           text: string
           to?: string | null
@@ -730,8 +764,10 @@ export type Database = {
         Update: {
           author?: string
           created_at?: string
+          gif?: string | null
           id?: number
           image?: string | null
+          images?: string[] | null
           reply_to?: number | null
           text?: string
           to?: string | null
@@ -1026,6 +1062,59 @@ export type Database = {
           target_type?: string
         }
         Relationships: []
+      }
+      requests: {
+        Row: {
+          author: string
+          created_at: string
+          description: string
+          embedding: string | null
+          embedding_text: string | null
+          id: number
+          images: string[]
+          location: unknown
+          solved_at: string | null
+          status: string
+          tags: string[]
+          title: string
+        }
+        Insert: {
+          author: string
+          created_at?: string
+          description?: string
+          embedding?: string | null
+          embedding_text?: string | null
+          id?: number
+          images?: string[]
+          location?: unknown
+          solved_at?: string | null
+          status?: string
+          tags?: string[]
+          title: string
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          description?: string
+          embedding?: string | null
+          embedding_text?: string | null
+          id?: number
+          images?: string[]
+          location?: unknown
+          solved_at?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requests_author_fkey"
+            columns: ["author"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tags: {
         Row: {
@@ -1391,6 +1480,48 @@ export type Database = {
       newsletter_unsubscribe: { Args: { p_email: string }; Returns: boolean }
       normalize_tag: { Args: { p_tag: string }; Returns: string }
       parse_app_version: { Args: { v: string }; Returns: number[] }
+      post_landing_comment: {
+        Args: { p_author: string; p_text: string }
+        Returns: {
+          author: string
+          created_at: string
+          id: string
+          text: string
+        }[]
+      }
+      requests_feed: {
+        Args: {
+          p_interests?: string[]
+          p_lat?: number
+          p_long?: number
+          p_match_threshold?: number
+          p_max_distance?: number
+          p_query?: string
+          p_query_embedding?: string
+          p_scope?: string
+          p_skip?: number
+          p_take?: number
+        }
+        Returns: {
+          author: string
+          author_avatar: string | null
+          author_name: string | null
+          comment_count: number
+          created_at: string
+          description: string
+          distance: number | null
+          id: number
+          images: string[]
+          is_interest_match: boolean
+          is_match: boolean
+          lat: number | null
+          long: number | null
+          solved_at: string | null
+          status: string
+          tags: string[]
+          title: string
+        }[]
+      }
       search_tags: {
         Args: { p_limit?: number; p_prefix: string }
         Returns: {
@@ -1430,6 +1561,7 @@ export type Database = {
         | "FACEBOOK"
         | "PLACE"
         | "MESSAGE"
+        | "I-HELP-YOU"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1569,6 +1701,7 @@ export const Constants = {
         "FACEBOOK",
         "PLACE",
         "MESSAGE",
+        "I-HELP-YOU",
       ],
     },
   },

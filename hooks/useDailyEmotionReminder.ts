@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { emotionAvailable } from "@/constants/emotionTiming";
@@ -7,6 +7,11 @@ import {
   cancelDailyEmotionReminder,
   syncDailyEmotionReminder,
 } from "@/lib/notifications/scheduleDailyEmotionReminder";
+import {
+  isNotificationPermissionRequestInFlight,
+  notificationPermissionDenied,
+  onNotificationPermissionGranted,
+} from "@/lib/notifications/registerForPushNotifications";
 import { addSnack } from "@/redux/reducers/infoReducer";
 import { RootState } from "@/redux/store";
 
@@ -38,7 +43,8 @@ export function useDailyEmotionReminder() {
   const warnedAboutPermission = useRef(false);
 
   const sync = useCallback(async () => {
-    if (!emotionAvailable) return;
+    // The web has no local notifications to schedule the evening question with.
+    if (!emotionAvailable || Platform.OS === "web") return;
 
     if (!uid) {
       await cancelDailyEmotionReminder();
@@ -49,8 +55,17 @@ export function useDailyEmotionReminder() {
     const status = await syncDailyEmotionReminder(enabled);
 
     // The switch says the reminder is on and the OS will deliver nothing.
-    // Said once per app run, because it is the user who has to fix it.
-    if (status === "no-permission" && !warnedAboutPermission.current) {
+    // Said once per app run, because it is the user who has to fix it — and
+    // only once the answer is a real "no". Right after logging in the
+    // question is still on screen (or about to be): the reminder is armed
+    // when it is answered (onNotificationPermissionGranted below), and
+    // warning then would contradict the "Allow" the user is about to tap.
+    if (
+      status === "no-permission" &&
+      !warnedAboutPermission.current &&
+      !isNotificationPermissionRequestInFlight() &&
+      (await notificationPermissionDenied().catch(() => false))
+    ) {
       warnedAboutPermission.current = true;
       dispatch(
         addSnack({
@@ -65,8 +80,13 @@ export function useDailyEmotionReminder() {
     sync();
   }, [sync]);
 
+  // Granted from anywhere in the app (the login's push question, a switch in the settings):
+  // the evening question is armed now, not on the next start.
+  useEffect(() => onNotificationPermissionGranted(() => void sync()), [sync]);
+
   useEffect(() => {
-    if (!emotionAvailable) return;
+    // The web has no local notifications to schedule the evening question with.
+    if (!emotionAvailable || Platform.OS === "web") return;
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") sync();
     });
