@@ -2,16 +2,21 @@ import { Platform } from "react-native";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
+import { isAboutCurrentScreen } from "./notificationRouting";
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    // shouldShowAlert is deprecated and split in two; together they are what it
-    // used to mean — a heads-up banner plus an entry in the notification list.
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    // A message from the person whose chat is open shows up in the chat itself.
+    const onScreen = isAboutCurrentScreen(notification);
+    return {
+      // shouldShowAlert is deprecated and split in two; together they are what it
+      // used to mean — a heads-up banner plus an entry in the notification list.
+      shouldShowBanner: !onScreen,
+      shouldShowList: !onScreen,
+      shouldPlaySound: !onScreen,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 /**

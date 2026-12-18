@@ -3,7 +3,13 @@ import { SplashAnimation } from "@/components/SplashAnimation";
 import BottomNavigation from "@/components/navigation/BottomNavigation";
 import NewRequestModal from "@/components/requests/NewRequestModal";
 import { persistor, store } from "@/redux/store";
-import { Stack, usePathname, useRouter, useSegments, type NativeStackHeaderProps } from "expo-router";
+import { Stack, usePathname, useRootNavigationState, useRouter, useSegments, type NativeStackHeaderProps } from "expo-router";
+import {
+  dismissNotificationsFor,
+  markOpenedFromNotification,
+  navigationFor,
+  setCurrentPath,
+} from "@/lib/notifications/notificationRouting";
 import * as Notifications from "expo-notifications";
 import React, { useEffect } from "react";
 import { useFonts } from "expo-font";
@@ -242,9 +248,33 @@ function RootContent() {
   }, [uid, dispatch]);
 
   const router = useRouter();
+  // Navigating before the root navigator has mounted throws, and a cold start
+  // from a notification asks for exactly that: the tap is known before the
+  // router is. The page waits here until it can be opened.
+  const routerReady = !!useRootNavigationState()?.key;
+  const routerReadyRef = React.useRef(false);
+  const pendingNotificationUrl = React.useRef<string | null>(null);
+  const pathnameRef = React.useRef(pathname);
+
+  const openNotificationUrl = React.useCallback(
+    (url: string) => {
+      try {
+        const how = navigationFor(pathnameRef.current, url);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        if (how === "push") router.push(url as any);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        else if (how === "replace") router.replace(url as any);
+      } catch (error) {
+        console.warn("Could not open the notification's page:", error);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     const handleResponse = (response: Notifications.NotificationResponse) => {
+      // Only a tap on the notification itself opens its page, not a dismissal.
+      if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
       // A tap that opens the app arrives twice (the listener and the "last response" below), and
       // the last response stays readable for the rest of the run: each one is acted on once, or
       // the evening reminder's "/me" was opened again on top of the home screen.
@@ -258,10 +288,12 @@ function RootContent() {
       }
       const data = response.notification.request.content.data as Record<string, unknown> | undefined;
       const url = data?.url;
-      if (typeof url === "string" && url.length > 0) {
-        // navigate, not push: already there means staying, not a second copy of the same page.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        router.navigate(url as any);
+      if (typeof url === "string" && url.startsWith("/")) {
+        // Before anything else: the cold-start restore (useLastRoute) must not
+        // carry the user off to last session's screen after this.
+        markOpenedFromNotification();
+        if (routerReadyRef.current) openNotificationUrl(url);
+        else pendingNotificationUrl.current = url;
       }
     };
 
@@ -273,7 +305,24 @@ function RootContent() {
       return () => subscription.remove();
     }
     return undefined;
-  }, [router]);
+  }, [openNotificationUrl]);
+
+  // A tap that came in before the router was up is opened as soon as it is.
+  useEffect(() => {
+    routerReadyRef.current = routerReady;
+    const url = pendingNotificationUrl.current;
+    if (!routerReady || !url) return;
+    pendingNotificationUrl.current = null;
+    openNotificationUrl(url);
+  }, [routerReady, openNotificationUrl]);
+
+  // The foreground handler needs to know which chat is open, and opening a chat
+  // clears that conversation's notifications from the tray.
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    setCurrentPath(pathname);
+    if (Platform.OS !== "web") dismissNotificationsFor(pathname);
+  }, [pathname]);
 
   // Load and sync emotion logs on login
   useEffect(() => {

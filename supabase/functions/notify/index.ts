@@ -31,18 +31,36 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-async function sendPushNotification(pushToken: string, message: string, data?: Record<string, unknown>) {
+type PushOptions = {
+  /** Shown in bold above the text. Defaults to the app's name. */
+  title?: string;
+  /**
+   * Notifications that share a tag stack into one: on Android the app's
+   * notification module uses it as the notification's id, so a newer one
+   * replaces the older one in the tray instead of piling up beside it.
+   * One per conversation: "chat-<sender id>", "group-<group id>".
+   */
+  tag?: string;
+};
+
+async function sendPushNotification(
+  pushToken: string,
+  message: string,
+  data?: Record<string, unknown>,
+  options: PushOptions = {},
+) {
   if (!pushToken) {
     console.log("No push token, skipping push notification");
     return;
   }
   const body: Record<string, unknown> = {
     to: pushToken,
-    title: "FiFe App",
+    title: options.title || "FiFe App",
     body: message,
     sound: "default",
   };
   if (data) body.data = data;
+  if (options.tag) body.tag = options.tag;
   
   const res = await fetch("https://exp.host/--/api/v2/push/send", {
     method: "POST",
@@ -197,6 +215,8 @@ async function sendNotification(
     data?: Record<string, unknown>;
     /** Skip the email channel (e.g. busy group chats, where mail would be spam). */
     pushOnly?: boolean;
+    /** Push title and stacking; see PushOptions. */
+    push?: PushOptions;
   } = {},
 ) {
   const prefs = await getNotificationPrefs(supabase, targetUserId);
@@ -204,7 +224,7 @@ async function sendNotification(
 
   const promises: Promise<unknown>[] = [];
   if (prefs.notify_push && prefs.push_token) {
-    promises.push(sendPushNotification(prefs.push_token, message, options.data));
+    promises.push(sendPushNotification(prefs.push_token, message, options.data, options.push));
   }
   if (!options.pushOnly && prefs.notify_email && prefs.email) {
     const html = options.htmlBuilder
@@ -265,12 +285,13 @@ async function notifyGroupChatMembers(
   }
 
   const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "");
-  const message = `${groupTitle} – ${senderName}: ${preview}`;
+  const message = `${senderName}: ${preview}`;
   await Promise.all(
     members.map((m) =>
       sendNotification(supabase, m.user_id, message, {
         pushOnly: true,
         data: { url: `/group/${record.group_id}` },
+        push: { title: groupTitle, tag: `group-${record.group_id}` },
       }).catch((err) => console.error(`Group notify failed for ${m.user_id}:`, err)),
     ),
   );
@@ -635,7 +656,8 @@ Deno.serve(async (req) => {
         await sendNotification(supabase, record.profile_id, message, {
           subject: `${authorName} megbízhatónak jelölt!`,
           htmlBuilder: (name) => profileRecommendationHtml(name, authorName, record.author),
-          data: { url: `/user/${record.profile_id}` },
+          // The recommender's profile, like the email: "look at who it was, and return the favour".
+          data: { url: `/user/${record.author}` },
         });
       }
     } else if (table === "comments") {
@@ -741,11 +763,13 @@ Deno.serve(async (req) => {
                 : imageCount === 1
                   ? "📷 Képet küldött"
                   : "");
-          const message = `${senderName}: ${preview}`;
-          await sendNotification(supabase, record.to, message, {
+          // The sender's name is the title, so every notification of one
+          // conversation looks the same and stacks under the same tag.
+          await sendNotification(supabase, record.to, preview || "Új üzenet", {
             subject: `${senderName} üzenetet küldött!`,
             htmlBuilder: (name) => messageHtml(name, senderName, record.author, preview),
             data: { url: `/chat/${record.author}` },
+            push: { title: senderName, tag: `chat-${record.author}` },
           });
         }
       }
