@@ -149,9 +149,9 @@ export function ctaButton(label: string, url: string): string {
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px auto;">
       <tr>
         <td align="center" bgcolor="${COLOR.cta}" style="border-radius:12px;box-shadow:0 2px 4px rgba(54,48,36,0.12);">
-          <a href="${url}"
+          <a href="${escapeHtml(url)}"
              style="display:inline-block;padding:14px 32px;font-family:Arial,sans-serif;font-size:18px;font-weight:bold;color:${COLOR.ctaText};text-decoration:none;border-radius:12px;">
-            ${label}
+            ${escapeHtml(label)}
           </a>
         </td>
       </tr>
