@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { AppShell, Button, Group, Title } from "@mantine/core";
+import { AppShell, Badge, Button, Group, Title } from "@mantine/core";
 
 import { logout } from "../api";
 
-export type AdminPage = "newsletters" | "inAppMessages";
+export type AdminPage = "moderation" | "newsletters" | "inAppMessages";
 
 const PAGES: { value: AdminPage; label: string }[] = [
+  { value: "moderation", label: "Moderálás" },
   { value: "newsletters", label: "Hírlevelek" },
   { value: "inAppMessages", label: "App üzenet" },
 ];
@@ -14,9 +15,12 @@ export function AdminShell({
   page,
   onNavigate,
   onLoggedOut,
+  openReports = 0,
   children,
 }: {
   page: AdminPage;
+  /** Nyitott bejelentések száma, a Moderálás gombon látszik. */
+  openReports?: number;
   onNavigate: (page: AdminPage) => void;
   onLoggedOut: () => void;
   children: ReactNode;
@@ -38,6 +42,13 @@ export function AdminShell({
                   key={p.value}
                   variant={p.value === page ? "light" : "subtle"}
                   onClick={() => onNavigate(p.value)}
+                  rightSection={
+                    p.value === "moderation" && openReports > 0 ? (
+                      <Badge size="sm" color="red" circle={openReports < 10}>
+                        {openReports}
+                      </Badge>
+                    ) : undefined
+                  }
                 >
                   {p.label}
                 </Button>

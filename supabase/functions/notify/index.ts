@@ -557,6 +557,9 @@ async function notifyAdminOfReport(supabase: ReturnType<typeof createClient>, re
       ["Ok", record.reason],
       ["Leírás", record.description],
       ["Tartalom", record.target_excerpt],
+      // Set ADMIN_PANEL_URL (e.g. https://admin.example) to get a link to the
+      // moderation page, where the report can be acted on.
+      ["Moderálás", Deno.env.get("ADMIN_PANEL_URL") || null],
     ],
     { url: record.reported_profile_id ? `/user/${record.reported_profile_id}` : "/" },
   );

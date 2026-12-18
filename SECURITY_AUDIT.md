@@ -14,6 +14,10 @@ and every TypeScript error in the app.
    `admin_login_attempts` table from step 1 and **refuses all logins (503)
    until that table exists**.
 
+**Moderation** (admin panel → Moderálás) needs
+`20261218140000_moderation.sql` too. Optional: set `ADMIN_PANEL_URL` on the
+Supabase functions, so report alert emails link to the moderation page.
+
 ## Fixed
 
 | Sev | Issue | Where | Fix |

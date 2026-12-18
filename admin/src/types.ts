@@ -61,3 +61,57 @@ export interface InAppMessageInput {
   secondaryLabel: string;
   secondaryUrl: string;
 }
+
+export type ReportStatus = "open" | "resolved" | "dismissed";
+
+export type ReportTargetType = "profile" | "message" | "group_message" | "biznisz" | "comment" | "request";
+
+export type ModerationAction =
+  | "dismiss"
+  | "resolve"
+  | "reopen"
+  | "delete_content"
+  | "remove_avatar"
+  | "ghost_user"
+  | "unghost_user"
+  | "ban_user"
+  | "unban_user";
+
+export interface ReportPerson {
+  id: string;
+  fullName: string | null;
+  username: string | null;
+  avatarUrl: string | null;
+  /** bad_boy: mások elől el van rejtve, ő ebből semmit nem lát. */
+  ghosted: boolean;
+  bannedUntil: string | null;
+  /** Hány bejelentés érkezett eddig rá (bármilyen állapotban). */
+  reportCount: number;
+  /** A fiókot azóta törölték. */
+  deleted: boolean;
+}
+
+export interface Report {
+  id: number;
+  createdAt: string;
+  reason: string;
+  description: string;
+  targetType: ReportTargetType;
+  targetId: string | null;
+  /** A tartalom szövege a bejelentés pillanatában. */
+  excerpt: string | null;
+  status: ReportStatus;
+  resolvedAt: string | null;
+  resolution: ModerationAction | null;
+  note: string | null;
+  reporter: ReportPerson | null;
+  reported: ReportPerson | null;
+  /** A tartalom most — null, ha profilt jelentettek. */
+  target: {
+    exists: boolean;
+    text: string | null;
+    title: string | null;
+    gif: string | null;
+    images: string[];
+  } | null;
+}
