@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { describeError } from "@/lib/networkError";
 import { supabase } from "@/lib/supabase/supabase";
 import { setTutorialActive, startTutorial } from "@/redux/reducers/tutorialReducer";
 import { RootState } from "@/redux/store";
@@ -59,7 +60,7 @@ export default function Index() {
     let cancelled = false;
     supabase.auth.setSession(tokens).then(async ({ data, error }) => {
       if (cancelled) return;
-      if (error) return setFailure(error.message);
+      if (error) return setFailure(describeError(error));
       if (!data.user) return setFailure(PROFILE_FAILED);
 
       try {

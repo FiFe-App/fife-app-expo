@@ -1,5 +1,6 @@
 import { ThemedView } from "@/components/ThemedView";
 import { Button } from "@/components/Button";
+import { describeError } from "@/lib/networkError";
 import { supabase } from "@/lib/supabase/supabase";
 import { makeRedirectUri } from "expo-auth-session";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -55,7 +56,7 @@ export default function PasswordResetScreen() {
     let cancelled = false;
     supabase.auth.setSession(tokens).then(({ error }) => {
       if (cancelled) return;
-      if (error) setError(error.message);
+      if (error) setError(describeError(error));
       else setStage("reset");
     });
 
@@ -74,7 +75,7 @@ export default function PasswordResetScreen() {
     setError(null);
     setMessage(null);
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-    if (error) setError(error.message);
+    if (error) setError(describeError(error));
     else {
       setSent(true);
       setMessage("Ha létezik ilyen fiók, küldtünk e-mailt a jelszó visszaállításához.");
@@ -94,7 +95,7 @@ export default function PasswordResetScreen() {
     setLoading(true);
     setError(null);
     const { error } = await supabase.auth.updateUser({ password });
-    if (error) setError(error.message);
+    if (error) setError(describeError(error));
     else setMessage("Jelszó frissítve. Jelentkezz be az új jelszóval.");
     setLoading(false);
   };

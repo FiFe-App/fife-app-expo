@@ -20,6 +20,7 @@ import {
   sanitizeRedirectTarget,
   takeAttemptedPath,
 } from "@/lib/auth/loginRedirect";
+import { NO_INTERNET_MESSAGE } from "@/lib/networkError";
 import {
   __resetRouter,
   __setLocalSearchParams,
@@ -182,5 +183,20 @@ describe("the login screen", () => {
     await signIn();
 
     await waitFor(() => expect(screen.getByTestId("redirect")).toHaveTextContent("/me"));
+  });
+
+  it("says in Hungarian that there is no internet", async () => {
+    auth.signInWithPassword.mockResolvedValue({
+      data: { user: null },
+      error: {
+        message: "fetch failed: java.net.UnknownHostException: Unable to resolve host",
+      },
+    });
+
+    await renderWithProviders(<Login />);
+    await signIn();
+
+    expect(await screen.findByText(NO_INTERNET_MESSAGE)).toBeTruthy();
+    expect(screen.queryByText(/fetch failed/)).toBeNull();
   });
 });

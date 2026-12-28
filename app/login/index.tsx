@@ -12,6 +12,7 @@ import {
 } from "@/redux/reducers/appReducer";
 import { RootState } from "@/redux/store";
 import { UserState } from "@/redux/store.type";
+import { describeError } from "@/lib/networkError";
 import { supabase } from "@/lib/supabase/supabase";
 import { User } from "@supabase/auth-js";
 import { Link, Redirect, useLocalSearchParams, useNavigation } from "expo-router";
@@ -100,7 +101,7 @@ export default function Index() {
           setError("Túl sok próbálkozás. Próbáld később!");
           break;
         default:
-          setError(error.message);
+          setError(describeError(error));
       }
     } else {
       getUserData(data.user);

@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { describeError } from "@/lib/networkError";
 import { supabase } from "@/lib/supabase/supabase";
 import { login, setUserData } from "@/redux/reducers/userReducer";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -58,7 +59,7 @@ export default function Index() {
                 );
               else if (err.code === "validation_failed")
                 setRes("Nem megfelelő email-cím");
-              else setRes(err.message);
+              else setRes(describeError(err));
               return;
             }
 

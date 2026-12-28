@@ -1,5 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { describeError } from "@/lib/networkError";
 import { supabase } from "@/lib/supabase/supabase";
 import { trackEvent } from "@/lib/analytics";
 import { clearSignupDraft, setSignupDraft } from "@/redux/reducers/appReducer";
@@ -146,7 +147,7 @@ export default function Index() {
         if (error.code === "over_email_send_rate_limit") {
           setError("Túl sok próbálkozás. Kérlek várj egy kicsit, majd próbáld újra.");
         } else {
-          setError(error.message);
+          setError(describeError(error));
         }
       } else if (data.user) {
         if (data?.user.identities && data.user.identities.length > 0) {
