@@ -9,6 +9,7 @@ Handles all transactional notifications for FiFe. Triggered by database webhooks
 | `buzinessRecommendations` | Buziness owner |
 | `profileRecommendations` | Recommended profile |
 | `comments` (key `buziness/{id}`) | Buziness owner |
+| `comments` (key `request/{id}`) | Request (kérés) author |
 | `messages` | Message recipient |
 | `reports` | The operator (`ADMIN_NOTIFY_EMAIL` / `ADMIN_USER_ID`) — a new report of a profile, message, biznisz or comment |
 | `profiles` | The operator — a new sign-up (the profile row is created with the auth user, before email confirmation) |

@@ -83,6 +83,14 @@ const COPY = {
     ctaUrl:   (id: number | string) => `${HOME_URL}/biznisz/${id}`,
   },
 
+  requestComment: {
+    message:  (authorName: string, requestTitle: string) =>
+      `<strong>${escapeHtml(authorName)}</strong> kommentet írt a kérésedhez: <strong>${escapeHtml(requestTitle)}</strong>`,
+    subtext:  "Nézd meg és válaszolj neki!",
+    cta:      "Kérés megtekintése",
+    ctaUrl:   (id: number | string) => `${HOME_URL}/kerelmek/${id}`,
+  },
+
   message: {
     message:  (senderName: string) =>
       `<strong>${escapeHtml(senderName)}</strong> üzenetet küldött neked!`,
@@ -264,6 +272,23 @@ export function commentHtml(
       ${COPY.comment.subtext}
     </p>
     ${ctaButton(COPY.comment.cta, COPY.comment.ctaUrl(buzinessId))}`;
+  return layout(recipientName, body);
+}
+
+export function requestCommentHtml(
+  recipientName: string | null,
+  authorName: string,
+  requestTitle: string,
+  requestId: number | string,
+): string {
+  const body = `
+    <p style="font-size:18px;color:${COLOR.text};margin:0 0 8px 0;">
+      ${COPY.requestComment.message(authorName, requestTitle)}
+    </p>
+    <p style="font-size:15px;color:${COLOR.textMuted};margin:0 0 24px 0;">
+      ${COPY.requestComment.subtext}
+    </p>
+    ${ctaButton(COPY.requestComment.cta, COPY.requestComment.ctaUrl(requestId))}`;
   return layout(recipientName, body);
 }
 

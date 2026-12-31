@@ -10,6 +10,7 @@ import {
   messageHtml,
   newsletterHtml,
   profileRecommendationHtml,
+  requestCommentHtml,
 } from "../_shared/email.ts";
 import { isServiceRoleRequest } from "../_shared/auth.ts";
 import { unsubscribeUrl } from "../_shared/unsubscribe.ts";
@@ -681,8 +682,7 @@ Deno.serve(async (req) => {
           });
         }
       } else if (key.startsWith("request/")) {
-        // A comment under a kérés: tell its author. Push only, no email — a busy request can
-        // collect many comments and there is no email template for this one.
+        // key format: "request/{id}" — a comment under a kérés, same channels as a biznisz comment
         const requestId = key.replace("request/", "");
         const [authorRes, requestRes] = await Promise.all([
           supabase.from("profiles").select("full_name").eq("id", record.author).maybeSingle(),
@@ -691,12 +691,12 @@ Deno.serve(async (req) => {
         const authorName = authorRes.data?.full_name || "Valaki";
         const request = requestRes.data;
         if (request && request.author !== record.author) {
-          await sendNotification(
-            supabase,
-            request.author,
-            `${authorName} hozzászólt a kérésedhez: ${request.title}`,
-            { pushOnly: true, data: { url: `/kerelmek/${requestId}` } },
-          );
+          const message = `${authorName} kommentet írt a kérésedhez: ${request.title}`;
+          await sendNotification(supabase, request.author, message, {
+            subject: `${authorName} kommentet írt a kérésedhez!`,
+            htmlBuilder: (name) => requestCommentHtml(name, authorName, request.title, requestId),
+            data: { url: `/kerelmek/${requestId}` },
+          });
         }
       }
     } else if (table === "reports") {
