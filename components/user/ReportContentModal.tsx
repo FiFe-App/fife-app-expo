@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/supabase";
 import { useState } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
+import { ModalScrollView } from "@/components/ModalScrollView";
 import {
   Button,
   RadioButton,
@@ -151,7 +152,7 @@ const ReportContentModal = ({
               </Button>
             </View>
           ) : (
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ModalScrollView>
               <Text variant="titleMedium">{title}</Text>
               {targetType !== "profile" && !!label && (
                 <Text
@@ -242,7 +243,7 @@ const ReportContentModal = ({
                   Küldés
                 </Button>
               </View>
-            </ScrollView>
+            </ModalScrollView>
           )}
         </ModalCard>
     </KeyboardAwareModal>

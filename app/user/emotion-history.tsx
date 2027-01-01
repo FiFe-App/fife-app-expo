@@ -7,12 +7,12 @@ import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
 import { useFocusEffect, Redirect, Link } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { Platform, ScrollView, View, Image } from "react-native";
+import { useCallback, useState } from "react";
+import { Platform, View, Image } from "react-native";
 import { emotionAvailable } from "@/constants/emotionTiming";
 import { Calendar } from "react-native-calendars";
-import { Divider, Icon, IconButton, Surface, TextInput, TouchableRipple } from "react-native-paper";
-import { useKeyboardScrollIntoView } from "@/hooks/useKeyboardScrollIntoView";
+import { Button, Divider, Icon, IconButton, Surface, TextInput, TouchableRipple } from "react-native-paper";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 type MarkedDates = Record<
@@ -41,15 +41,11 @@ const DAY_TEXT_MARGIN_TOP = Platform.OS === "android" ? 4 : 6;
 export default function EmotionHistoryScreen() {
 
   const theme = useAppTheme();
-  const { logs, updateLog, loadFromServer } = useEmotionLog();
-  const { scrollRef, keyboardHeight, handleScroll, registerFocusedInput } = useKeyboardScrollIntoView();
-  const noteContainerRef = useRef<View>(null);
+  const { logs, drafts, setDraft, clearDraft, updateLog, loadFromServer } = useEmotionLog();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(getTodayDateString());
 
   const [editMode, setEditMode] = useState(false);
-  const [editRate, setEditRate] = useState<number | null>(null);
-  const [editNote, setEditNote] = useState("");
 
   useFocusEffect(
     useCallback(() => {
@@ -76,8 +72,27 @@ export default function EmotionHistoryScreen() {
     return acc;
   }, {});
 
+  // A day with unsaved text gets an outline, so the draft can be found again.
+  for (const date of Object.keys(drafts)) {
+    const draftBorderWidth = 1;
+    markedDates[date] = {
+      customStyles: {
+        container: {
+          backgroundColor: markedDates[date]?.customStyles.container.backgroundColor ?? "transparent",
+          borderWidth: draftBorderWidth,
+          borderColor: theme.colors.outline,
+          borderRadius: 20,
+        },
+        text: {
+          color: markedDates[date]?.customStyles.text.color ?? theme.colors.onSurface,
+          marginTop: DAY_TEXT_MARGIN_TOP - draftBorderWidth,
+        },
+      },
+    };
+  }
+
   if (selectedDate) {
-    const hasLog = Boolean(markedDates[selectedDate]);
+    const hasLog = logs.some((l) => l.log_date === selectedDate);
     const selectedBorderWidth = 2;
     markedDates[selectedDate] = {
       customStyles: {
@@ -96,26 +111,27 @@ export default function EmotionHistoryScreen() {
   }
 
   const selectedLog = selectedDate ? logs.find((l) => l.log_date === selectedDate) : null;
+  const draft = selectedDate ? drafts[selectedDate] : undefined;
+  // An unsaved draft opens straight in the editor, where it was left.
+  const editing = editMode || !!draft;
+  const editRate = draft ? draft.rate : selectedLog?.rate ?? null;
+  const editNote = draft ? draft.note : selectedLog?.note ?? "";
+
+  const changeDraft = (rate: number | null, note: string) => {
+    if (!selectedDate) return;
+    // Emptying the draft removes it; that must not close the editor.
+    setEditMode(true);
+    setDraft(selectedDate, { rate, note });
+  };
+
+  const handleDiscardDraft = () => {
+    if (selectedDate) clearDraft(selectedDate);
+    setEditMode(false);
+  };
 
   const handleDayPress = (day: { dateString: string }) => {
     setSelectedDate(day.dateString);
     setEditMode(false);
-    const log = logs.find((l) => l.log_date === day.dateString);
-    setEditRate(log?.rate ?? null);
-    setEditNote(log?.note ?? "");
-  };
-
-  const handleStartEdit = () => {
-    if (!selectedLog) return;
-    setEditRate(selectedLog.rate);
-    setEditNote(selectedLog.note ?? "");
-    setEditMode(true);
-  };
-
-  const handleStartNew = () => {
-    setEditRate(null);
-    setEditNote("");
-    setEditMode(true);
   };
 
   const handleSaveEdit = async () => {
@@ -128,13 +144,8 @@ export default function EmotionHistoryScreen() {
 
   return (
     <ThemedView style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <ScrollView
-        ref={scrollRef}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + keyboardHeight + MODE_SWITCH_CLEARANCE }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
+      <KeyboardScrollView
+        contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + MODE_SWITCH_CLEARANCE }}
       >
         <Calendar
           markedDates={markedDates}
@@ -154,29 +165,33 @@ export default function EmotionHistoryScreen() {
 
         {selectedDate && (
           <Surface elevation={0} style={{ marginTop: Spacing.lg, borderRadius: BorderRadius.lg, padding: Spacing.md }}>
-            {editMode ? (
+            {editing ? (
               <View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.sm }}>
                   <ThemedText variant="titleSmall" type="bold">{new Date(selectedDate).toLocaleDateString("hu-HU")}</ThemedText>
                   <IconButton icon="check" onPress={handleSaveEdit} />
                 </View>
-                <EmotionPicker value={editRate} onSelect={setEditRate} />
-                <View ref={noteContainerRef} style={{ marginTop: Spacing.sm }}>
+                <EmotionPicker value={editRate} onSelect={(rate) => changeDraft(rate, editNote)} />
+                <View style={{ marginTop: Spacing.sm }}>
                   <TextInput
                     label="Jegyzet"
                     value={editNote}
-                    onChangeText={setEditNote}
-                    onFocus={() => registerFocusedInput(noteContainerRef)}
+                    onChangeText={(text) => changeDraft(editRate, text)}
                     multiline
-                    numberOfLines={6}
                   />
                 </View>
+                {draft && (
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                    <ThemedText variant="labelMedium">Piszkozatként elmentve</ThemedText>
+                    <Button onPress={handleDiscardDraft}>Piszkozat elvetése</Button>
+                  </View>
+                )}
               </View>
             ) : selectedLog ? (
               <View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <ThemedText variant="labelLarge">{new Date(selectedDate).toLocaleDateString("hu-HU")}</ThemedText>
-                  <IconButton icon="pencil" onPress={handleStartEdit} />
+                  <IconButton icon="pencil" onPress={() => setEditMode(true)} />
                 </View>
                 <Divider style={{ marginVertical: Spacing.sm }} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.md }}>
@@ -195,7 +210,7 @@ export default function EmotionHistoryScreen() {
               <View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
                   <ThemedText variant="labelLarge">{new Date(selectedDate).toLocaleDateString("hu-HU")}</ThemedText>
-                  {!isFutureDate && <IconButton icon="plus" onPress={handleStartNew} />}
+                  {!isFutureDate && <IconButton icon="plus" onPress={() => setEditMode(true)} />}
                 </View>
                 <Divider style={{ marginVertical: Spacing.sm }} />
                 <ThemedText>Ezen a napon nincs bejegyzés.</ThemedText>
@@ -204,7 +219,7 @@ export default function EmotionHistoryScreen() {
           </Surface>
         )}
 
-      </ScrollView>
+      </KeyboardScrollView>
     </ThemedView>
   );
 }

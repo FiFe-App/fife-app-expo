@@ -11,8 +11,16 @@ export interface EmotionLogLocal {
   updated_at: string;
 }
 
+/** What has been typed for a day but not saved yet. Never leaves the device. */
+export interface EmotionDraft {
+  rate: number | null;
+  note: string;
+}
+
 export interface EmotionLogsState {
   logs: EmotionLogLocal[];
+  /** By log_date. Missing from state persisted before drafts existed. */
+  drafts?: Record<string, EmotionDraft>;
 }
 
 export type ReminderPreset = "hour" | "evening" | "tomorrow" | "weekend" | "minute";

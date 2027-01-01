@@ -1,9 +1,15 @@
 import { decryptEmotionLog, encryptEmotionLog } from "@/lib/crypto/emotionLogEncryption";
 import { supabase } from "@/lib/supabase/supabase";
 import { trackEvent } from "@/lib/analytics";
-import { mergeFromServer, markSynced, upsertLog } from "@/redux/reducers/emotionLogsReducer";
+import {
+  clearEmotionDraft,
+  markSynced,
+  mergeFromServer,
+  setEmotionDraft,
+  upsertLog,
+} from "@/redux/reducers/emotionLogsReducer";
 import { RootState } from "@/redux/store";
-import { EmotionLogLocal } from "@/redux/store.type";
+import { EmotionDraft, EmotionLogLocal } from "@/redux/store.type";
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -37,6 +43,8 @@ function formatDate(d: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+const NO_DRAFTS: Record<string, EmotionDraft> = {};
+
 export function getCardTarget(now: Date) {
   const hour = now.getHours() + now.getMinutes() / 60;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -56,6 +64,7 @@ export function useEmotionLog() {
   const dispatch = useDispatch();
   const { uid } = useSelector((state: RootState) => state.user);
   const logs = useSelector((state: RootState) => state.emotionLogs.logs);
+  const drafts = useSelector((state: RootState) => state.emotionLogs.drafts) ?? NO_DRAFTS;
 
   const cardTarget = getCardTarget(new Date());
   const alreadyLogged = logs.some((l) => l.log_date === cardTarget.targetDate);
@@ -107,6 +116,16 @@ export function useEmotionLog() {
       }
     },
     [uid, dispatch]
+  );
+
+  // Written on every change, so closing or killing the app mid-sentence loses nothing.
+  const setDraft = useCallback(
+    (log_date: string, draft: EmotionDraft) => dispatch(setEmotionDraft({ log_date, draft })),
+    [dispatch]
+  );
+  const clearDraft = useCallback(
+    (log_date: string) => dispatch(clearEmotionDraft(log_date)),
+    [dispatch]
   );
 
   const syncPendingLogs = useCallback(async () => {
@@ -188,6 +207,9 @@ export function useEmotionLog() {
     isYesterday: cardTarget.isYesterday,
     targetDate: cardTarget.targetDate,
     logs,
+    drafts,
+    setDraft,
+    clearDraft,
     saveLog,
     updateLog,
     syncPendingLogs,

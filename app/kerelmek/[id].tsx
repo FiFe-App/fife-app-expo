@@ -26,8 +26,8 @@ import { RootState } from "@/redux/store";
 import { Tables } from "@/database.types";
 import { Stack, useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { ActivityIndicator, Surface, Text } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 
@@ -196,11 +196,9 @@ export default function RequestScreen() {
   return (
     <>
       <Stack.Screen options={{ title: "Kérés" }} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ThemedView style={{ flex: 1 }}>
-          <ScrollView
+          <KeyboardScrollView
             testID="request-detail"
-            keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md, paddingBottom: Spacing.xxl }}
           >
             <Surface elevation={0} style={{ gap: Spacing.md }}>
@@ -266,9 +264,8 @@ export default function RequestScreen() {
               closed={solved}
               closedText="A kérés megoldódott, ezért új hozzászólást már nem lehet írni."
             />
-          </ScrollView>
+          </KeyboardScrollView>
         </ThemedView>
-      </KeyboardAvoidingView>
       {modals}
     </>
   );

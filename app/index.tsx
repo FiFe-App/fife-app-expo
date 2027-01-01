@@ -1,6 +1,6 @@
 import { ThemedView } from "@/components/ThemedView";
 import { Button } from "@/components/Button";
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import { Icon, Text, ThemeProvider } from "react-native-paper";
 import { Spacing } from "@/constants/spacing";
@@ -9,6 +9,7 @@ import { useBreakpoint } from "@/components/layout/ResponsiveLayout";
 import { Link, Redirect, useNavigation, type Href } from "expo-router";
 import { DELETE_ACCOUNT_URL, LEGAL_DOCUMENTS } from "@/constants/legal";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { EmotionCheckCardView } from "@/components/EmotionCheckCard";
 import { ToDoListView } from "@/components/ToDoList";
 import type { TaskItem } from "@/redux/store.type";
@@ -672,7 +673,7 @@ export default function App() {
   if (uid) return <Redirect href="/me" />;
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <ScrollView style={{ flex: 1 }}>
+      <KeyboardScrollView style={{ flex: 1 }}>
         <View style={{ overflow: "hidden" }}>
           <LandingBackground />
           <View style={[styles.column, { maxWidth: 1200 }]}>
@@ -694,7 +695,7 @@ export default function App() {
           </View>
           <Footer />
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
       <LandingHeader />
     </View>
   );

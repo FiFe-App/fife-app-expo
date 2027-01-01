@@ -9,8 +9,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, Redirect, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 
 import { makeRedirectUri } from "expo-auth-session";
 import { Button, Checkbox, HelperText, Icon, TextInput as PaperTextInput } from "react-native-paper";
@@ -59,7 +59,6 @@ export default function Index() {
   const [error, setError] = useState<string | undefined>();
   const [existingAccount, setExistingAccount] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
   const nameRef = useRef<{ focus: () => void } | null>(null);
   const usernameRef = useRef<{ focus: () => void } | null>(null);
   const emailRef = useRef<{ focus: () => void } | null>(null);
@@ -184,17 +183,10 @@ export default function Index() {
 
   if (uid) return <Redirect href="/" />;
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, minHeight: 0 }}
-      behavior="padding"
-      keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
-    >
       <ThemedView style={{ flex: 1, minHeight: 0, padding: Spacing.lg, paddingTop: Spacing.xxxl, paddingBottom: 60 }}>
-        <ScrollView
-          ref={scrollViewRef}
+        <KeyboardScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: Spacing.xl }}
-          keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
@@ -227,7 +219,6 @@ export default function Index() {
                 autoCorrect={false}
                 returnKeyType="next"
                 submitBehavior="submit"
-                onFocus={() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })}
                 onSubmitEditing={() => focusNextInput(usernameRef)}
               />
               <HelperText type="info">A neved látható lesz mindenki számára, aki tag.</HelperText>
@@ -243,7 +234,6 @@ export default function Index() {
               label="Felhasználónév"
               style={{ marginTop: Spacing.sm }}
               returnKeyType="next"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 80, animated: true })}
               onSubmitEditing={() => focusNextInput(emailRef)}
             />
             <PaperTextInput
@@ -266,7 +256,6 @@ export default function Index() {
               autoCorrect={false}
               returnKeyType="next"
               submitBehavior="submit"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 180, animated: true })}
               onSubmitEditing={() => focusNextInput(passwordRef)}
             />
             <PaperTextInput
@@ -280,7 +269,6 @@ export default function Index() {
               textContentType="newPassword"
               returnKeyType="next"
               submitBehavior="submit"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 280, animated: true })}
               onSubmitEditing={() => focusNextInput(passwordAgainRef)}
               right={
                 <PaperTextInput.Icon
@@ -312,7 +300,6 @@ export default function Index() {
               autoComplete="new-password"
               textContentType="newPassword"
               returnKeyType="done"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 360, animated: true })}
               onSubmitEditing={() => canSubmit && createUser()}
               right={
                 <PaperTextInput.Icon
@@ -389,8 +376,7 @@ export default function Index() {
             </ThemedView>
           )}
         </View>
-        </ScrollView>
+        </KeyboardScrollView>
       </ThemedView>
-    </KeyboardAvoidingView>
   );
 }

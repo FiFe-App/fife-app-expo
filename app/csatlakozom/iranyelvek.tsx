@@ -4,11 +4,10 @@ import { PhraseInput } from "@/components/PhraseInput";
 import { acceptPolicies } from "@/redux/reducers/infoReducer";
 import { RootState } from "@/redux/store";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -17,7 +16,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Spacing } from "@/constants/spacing";
 import { CSAE_URL } from "@/constants/legal";
 import { useAppTheme } from "@/assets/theme";
-import { useKeyboardScrollIntoView } from "@/hooks/useKeyboardScrollIntoView";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 
 // Room for the wizard's Vissza / Tovább row, which floats over the bottom of
 // the page (see app/csatlakozom/_layout.tsx).
@@ -32,8 +31,6 @@ const Register = () => {
   const textToType = "Nem leszek rosszindulatú";
   const [text, setText] = useState(policiesAccepted ? textToType : "");
   const [ageConfirmed, setAgeConfirmed] = useState(policiesAccepted);
-  const { scrollRef, keyboardHeight, handleScroll, registerFocusedInput } = useKeyboardScrollIntoView();
-  const phraseContainerRef = useRef<View>(null);
   const handleTextInput = (input: string) => {
     if (
       textToType.slice(0, input.length).toLowerCase().replaceAll(" ", "") ===
@@ -66,20 +63,13 @@ const Register = () => {
   return (
     // The whole page scrolls, so the phrase input can be brought above the
     // keyboard on any screen size instead of squeezing the guidelines away.
-    // iOS does that itself through automaticallyAdjustKeyboardInsets; the
-    // hook does it on edge-to-edge Android, where the window doesn't resize.
     <ThemedView style={{ flex: 1 }}>
-      <ScrollView
-        ref={scrollRef}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
+      <KeyboardScrollView
         contentContainerStyle={{
           flexGrow: 1,
           padding: Spacing.sm,
           paddingTop: Spacing.xxxl,
-          paddingBottom: keyboardHeight || NAV_ROW_HEIGHT,
+          paddingBottom: NAV_ROW_HEIGHT,
         }}
       >
         <View style={{ flex: 1 }}>
@@ -121,7 +111,7 @@ const Register = () => {
             Gyermekvédelmi irányelvek (CSAE) megtekintése
           </Text>
         </Pressable>
-        <View ref={phraseContainerRef} style={{ marginVertical: Spacing.xl }}>
+        <View style={{ marginVertical: Spacing.xl }}>
           <ThemedText>
             Ha be fogod tartani ezeket, gépeld be a következő szöveget:
           </ThemedText>
@@ -129,10 +119,9 @@ const Register = () => {
             phrase={textToType}
             value={text}
             onChangeText={handleTextInput}
-            onFocus={() => registerFocusedInput(phraseContainerRef)}
           />
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
     </ThemedView>
   );
 };
