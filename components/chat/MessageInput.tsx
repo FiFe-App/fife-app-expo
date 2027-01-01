@@ -1,17 +1,22 @@
 import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
+import { GifResult } from "@/lib/chat/giphy";
+import { MAX_MESSAGE_IMAGES } from "@/lib/chat/messageImages";
 import { Image } from "expo-image";
 import * as ExpoImagePicker from "expo-image-picker";
-import React from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useState } from "react";
+import { ScrollView, View, StyleSheet } from "react-native";
 import { IconButton, TextInput, useTheme } from "react-native-paper";
+import { GifPickerModal } from "./GifPickerModal";
 
 interface MessageInputProps {
   value: string;
   onChangeText: (text: string) => void;
   onSend: (text: string) => void;
-  image: ExpoImagePicker.ImagePickerAsset | null;
-  onImageChange: (image: ExpoImagePicker.ImagePickerAsset | null) => void;
+  images: ExpoImagePicker.ImagePickerAsset[];
+  onImagesChange: (images: ExpoImagePicker.ImagePickerAsset[]) => void;
+  /** Sends a GIF straight away; leave it out to hide the GIF button. */
+  onSendGif?: (gif: GifResult) => void;
   disabled?: boolean;
   /** Hides the attach-image button (group chats don't take images yet). */
   allowImage?: boolean;
@@ -21,13 +26,17 @@ export function MessageInput({
   value,
   onChangeText,
   onSend,
-  image,
-  onImageChange,
+  images,
+  onImagesChange,
+  onSendGif,
   disabled = false,
   allowImage = true,
 }: MessageInputProps) {
   const theme = useTheme();
-  const canSend = !!value.trim() || !!image;
+  const [showGifs, setShowGifs] = useState(false);
+  const canSend = !!value.trim() || images.length > 0;
+  const remaining = MAX_MESSAGE_IMAGES - images.length;
+  const showGifButton = !!onSendGif;
 
   const handleSend = () => {
     if (canSend) {
@@ -35,38 +44,66 @@ export function MessageInput({
     }
   };
 
-  const pickImage = async () => {
+  const pickImages = async () => {
+    if (remaining <= 0) return;
     const result = await ExpoImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.7,
       base64: true,
+      allowsMultipleSelection: true,
+      selectionLimit: remaining,
+      orderedSelection: true,
     }).catch((error) => {
       console.log(error);
     });
 
-    if (result && !result.canceled) onImageChange(result.assets[0]);
+    if (result && !result.canceled)
+      onImagesChange([...images, ...result.assets].slice(0, MAX_MESSAGE_IMAGES));
   };
+
+  const removeImage = (index: number) =>
+    onImagesChange(images.filter((_, i) => i !== index));
 
   return (
     <View style={styles.container}>
-      {!!image && (
-        <View style={styles.preview}>
-          <Image
-            source={image.uri}
-            style={styles.previewImage}
-            contentFit="cover"
-          />
-          <IconButton
-            icon="close"
-            size={16}
-            mode="contained"
-            containerColor={theme.colors.backdrop}
-            iconColor="white"
-            onPress={() => onImageChange(null)}
-            accessibilityLabel="Kép eltávolítása"
-            style={styles.previewRemove}
-          />
-        </View>
+      {images.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.previews}
+          keyboardShouldPersistTaps="handled"
+        >
+          {images.map((image, index) => (
+            <View key={`${image.uri}-${index}`} style={styles.preview}>
+              <Image
+                source={image.uri}
+                style={styles.previewImage}
+                contentFit="cover"
+              />
+              <IconButton
+                icon="close"
+                size={14}
+                mode="contained"
+                containerColor={theme.colors.backdrop}
+                iconColor="white"
+                onPress={() => removeImage(index)}
+                accessibilityLabel="Kép eltávolítása"
+                style={styles.previewRemove}
+              />
+            </View>
+          ))}
+          {remaining > 0 && (
+            <IconButton
+              icon="plus"
+              mode="outlined"
+              size={24}
+              onPress={pickImages}
+              disabled={disabled}
+              accessibilityLabel="További kép csatolása"
+              style={styles.previewAdd}
+            />
+          )}
+        </ScrollView>
       )}
       <TextInput
         mode="outlined"
@@ -85,21 +122,42 @@ export function MessageInput({
             <TextInput.Icon
               icon="image-plus"
               color={theme.colors.secondary}
-              onPress={pickImage}
-              disabled={disabled}
-              accessibilityLabel="Kép csatolása"
+              onPress={pickImages}
+              disabled={disabled || remaining <= 0}
+              accessibilityLabel="Képek csatolása"
             />
           ) : undefined
         }
         right={
-          <TextInput.Icon
-            icon="send-variant"
-            color={theme.colors.secondary}
-            onPress={handleSend}
-            disabled={disabled || !canSend}
-          />
+          showGifButton && !canSend ? (
+            <TextInput.Icon
+              icon="file-gif-box"
+              color={theme.colors.secondary}
+              onPress={() => setShowGifs(true)}
+              disabled={disabled}
+              accessibilityLabel="GIF küldése"
+            />
+          ) : (
+            <TextInput.Icon
+              icon="send-variant"
+              color={theme.colors.secondary}
+              onPress={handleSend}
+              disabled={disabled || !canSend}
+              accessibilityLabel="Küldés"
+            />
+          )
         }
       />
+      {showGifButton && (
+        <GifPickerModal
+          visible={showGifs}
+          onDismiss={() => setShowGifs(false)}
+          onPick={(gif) => {
+            setShowGifs(false);
+            onSendGif?.(gif);
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -111,10 +169,20 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: "transparent",
   },
-  preview: {
-    alignSelf: "flex-start",
-    marginBottom: Spacing.xs,
-    marginLeft: Spacing.xs,
+  previews: {
+    alignItems: "center",
+    gap: Spacing.md,
+    paddingTop: Spacing.sm,
+    paddingRight: Spacing.md,
+    paddingBottom: Spacing.xs,
+    paddingLeft: Spacing.xs,
+  },
+  preview: {},
+  previewAdd: {
+    width: 72,
+    height: 72,
+    margin: 0,
+    borderRadius: BorderRadius.md,
   },
   previewImage: {
     width: 72,
@@ -123,8 +191,8 @@ const styles = StyleSheet.create({
   },
   previewRemove: {
     position: "absolute",
-    top: -10,
-    right: -10,
+    top: -8,
+    right: -8,
     margin: 0,
   },
 });

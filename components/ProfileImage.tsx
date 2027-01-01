@@ -40,6 +40,10 @@ const ProfileImage = ({
 
   useEffect(() => {
     if (!uid || !avatar_url) {
+      // Forget the previous picture too: a reused instance (the map's card when
+      // another fife is picked) would otherwise keep showing the last person's.
+      setSource("");
+      setFullSource("");
       setError("No path");
       setLoading(false);
       return;

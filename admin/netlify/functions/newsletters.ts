@@ -99,6 +99,13 @@ async function create(body: string | null) {
   if (!subject || !bodyHtml) {
     return { statusCode: 400, body: JSON.stringify({ error: "A tárgy és a tartalom megadása kötelező." }) };
   }
+  // A gomb linkje minden címzett levelében ott van: csak https lehet.
+  if (ctaUrl && !/^https:\/\/[^\s"'<>]+$/i.test(ctaUrl)) {
+    return { statusCode: 400, body: JSON.stringify({ error: "A gomb linkje https:// kezdetű webcím legyen." }) };
+  }
+  if (!!ctaLabel !== !!ctaUrl) {
+    return { statusCode: 400, body: JSON.stringify({ error: "A gomb szövege és linkje csak együtt adható meg." }) };
+  }
 
   const supabase = getSupabaseAdmin();
   const { data, error } = await supabase

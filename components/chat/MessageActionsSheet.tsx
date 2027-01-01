@@ -5,11 +5,15 @@ import { List, Modal, Portal, Surface, useTheme } from "react-native-paper";
 
 // Opened by long-pressing a message. Your own offer deleting; other people's
 // offer reporting the message and blocking its author (App Store guideline 1.2).
-// Replying moved to a swipe (SwipeToReply). Each action is shown only when its
-// handler is given.
+// Replying moved to a swipe (SwipeToReply). Hearting is also offered here, as
+// a sure way next to the double tap. Each action is shown only when its handler
+// is given.
 interface MessageActionsSheetProps {
   visible: boolean;
   onDismiss: () => void;
+  onToggleHeart?: () => void;
+  /** Whether I already hearted the message: the heart action then takes it back. */
+  hearted?: boolean;
   onDelete?: () => void;
   onReport?: () => void;
   onBlock?: () => void;
@@ -18,6 +22,8 @@ interface MessageActionsSheetProps {
 export function MessageActionsSheet({
   visible,
   onDismiss,
+  onToggleHeart,
+  hearted = false,
   onDelete,
   onReport,
   onBlock,
@@ -43,6 +49,19 @@ export function MessageActionsSheet({
           }}
           elevation={1}
         >
+          {onToggleHeart && (
+            <List.Item
+              title={hearted ? "Szívecske visszavonása" : "Szívecske"}
+              left={(props) => (
+                <List.Icon
+                  {...props}
+                  icon={hearted ? "heart-off" : "heart"}
+                  color={hearted ? undefined : "#e0245e"}
+                />
+              )}
+              onPress={onToggleHeart}
+            />
+          )}
           {onDelete && (
             <List.Item
               title="Törlés"

@@ -1,7 +1,6 @@
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { supabase } from "@/lib/supabase/supabase";
-import { setTutorialActive, startTutorial } from "@/redux/reducers/tutorialReducer";
 import { RootState } from "@/redux/store";
 import { UserState } from "@/redux/store.type";
 import { fetchUserProfile } from "@/lib/auth/fetchUserProfile";
@@ -42,11 +41,6 @@ export default function Index() {
   const tokens = useMemo(() => getAuthRedirectTokens(params), [params]);
 
   const [failure, setFailure] = useState<string | null>(null);
-
-  useEffect(() => {
-    dispatch(startTutorial(true));
-    dispatch(setTutorialActive(true));
-  }, [dispatch]);
 
   useEffect(() => {
     // A refused link carries the reason instead of tokens. Handing that to

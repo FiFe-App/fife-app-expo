@@ -11,8 +11,16 @@ export interface EmotionLogLocal {
   updated_at: string;
 }
 
+/** What has been typed for a day but not saved yet. Never leaves the device. */
+export interface EmotionDraft {
+  rate: number | null;
+  note: string;
+}
+
 export interface EmotionLogsState {
   logs: EmotionLogLocal[];
+  /** By log_date. Missing from state persisted before drafts existed. */
+  drafts?: Record<string, EmotionDraft>;
 }
 
 export type ReminderPreset = "hour" | "evening" | "tomorrow" | "weekend" | "minute";
@@ -142,8 +150,8 @@ export type User = Tables<"profiles"> & {
     profileRecommendations?: { count: number }[];
   };
 
-/** Which of the two searches the search screen is currently driving. */
-export type SearchMode = "biznisz" | "fife";
+/** Which of the searches the search screen is currently driving. */
+export type SearchMode = "biznisz" | "fife" | "kerelem";
 
 /**
  * A profile row as returned by the name/username search.
@@ -241,7 +249,6 @@ export interface CircleType {
     radius: number;
   }
 export interface SearchParams {
-  text?: string;
   searchCircle?: CircleType;
   loading?: boolean;
   searchType?: string;
@@ -293,19 +300,9 @@ export interface InfoState {
   inAppMessageOpenIcon: string | null;
 }
 
-export interface LayoutRectangle {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
+/** Which "new feature" hints the user has not seen yet (profiles.viewed_functions). */
 export interface TutorialState {
   functions: string[];
-  isTutorialActive: boolean;
-  isTutorialStarted?: boolean;
-  tutorialStep: number;
-  tutorialLayouts: { [key: string]: LayoutRectangle };
 }
 
 export interface ChatState {

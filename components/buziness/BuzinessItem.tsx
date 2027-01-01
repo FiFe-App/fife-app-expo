@@ -1,8 +1,9 @@
 import toDistanceText from "@/lib/functions/distanceText";
+import Stitch from "@/components/Stitch";
 import getMediaKind from "@/lib/functions/getMediaKind";
 import wrapper from "@/lib/functions/wrapper";
 import { supabase } from "@/lib/supabase/supabase";
-import { showDialog } from "@/redux/reducers/infoReducer";
+import { addSnack, showDialog } from "@/redux/reducers/infoReducer";
 import { RootState } from "@/redux/store";
 import { BuzinessItemInterface } from "@/redux/store.type";
 import { Link, router } from "expo-router";
@@ -31,7 +32,9 @@ interface BuzinessItemProps {
 const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) => {
   const { author, title: titleAndCats, description, id } = data;
 
-  const recommendations = typeof data?.recommendations?.[0]?.count === "number" ? data?.recommendations?.[0]?.count : data.recommendations;
+  const recommendations = Array.isArray(data?.recommendations)
+    ? (data.recommendations[0]?.count ?? 0)
+    : (data?.recommendations ?? 0);
   const uid = useSelector((state: RootState) => state.user.uid);
   const theme = useAppTheme();
   
@@ -85,6 +88,10 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
                 .delete()
                 .eq("id", id)
                 .then((res) => {
+                  if (res.error) {
+                    dispatch(addSnack({ title: "Nem sikerült törölni a bizniszt. Próbáld újra később." }));
+                    return;
+                  }
                   router.navigate({ pathname: "/user", params: { uid } });
                 })
             ),
@@ -97,11 +104,11 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
   };
 
   const card = (
-    <Surface style={styles.container} elevation={2} mode="flat">
+    <Surface style={styles.container} mode="elevated" elevation={1}>
           <View style={{ flexDirection: "row" }}>
             <View style={{ flex: 1 }}>
               <Text variant="titleLarge" style={{ fontSize: 18, lineHeight: 24 }}>{title}</Text>
-              <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs, marginTop: Spacing.xs, maxHeight: 52, overflow:"hidden" }}>
+              <View style={{ flexWrap: "wrap", flexDirection: "row", gap: Spacing.xs, marginTop: Spacing.xs, maxHeight: 24, overflow:"hidden" }}>
                 {!!isNew && <CategoryChip key="category-new" style={{ backgroundColor: theme.colors.tertiary }} textStyle={{ color: theme.colors.onTertiary }}>új</CategoryChip>}
                 {!!data.ingyen && <CategoryChip key="category-ingyen" style={{ backgroundColor: theme.colors.nature }} textStyle={{ color: theme.colors.onNature }}>ingyenes</CategoryChip>}
                 {categories?.map((e, i) => {
@@ -127,7 +134,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
               </MetaStat>
             ))}
           </View>
-          <Text variant="bodyMedium" numberOfLines={4} ellipsizeMode="tail" style={{ flex: 1 }}>
+          <Text variant="bodyMedium" numberOfLines={3} ellipsizeMode="tail" style={{ flex: 1 }}>
             {description}
           </Text>
 
@@ -150,6 +157,7 @@ const BuzinessItem = memo(({ data, showOptions, preview }: BuzinessItemProps) =>
               </Button>
             </View>
           )}
+          <Stitch />
         </Surface>
   );
 

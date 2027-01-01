@@ -24,6 +24,7 @@ import {
   type TestStore,
 } from "@/test-utils/renderWithProviders";
 import { DEFAULT_NOTIFICATION_PREFS } from "@/hooks/useNotificationPrefs";
+import { maskLocation } from "@/lib/location/maskLocation";
 
 const VALID = {
   name: "Kovács Anna",
@@ -181,10 +182,12 @@ describe("registration / sign-up form", () => {
       await fireEvent.press(submitButton());
 
       await waitFor(() => expect(auth.signUp).toHaveBeenCalledTimes(1));
+      // Never the exact home: the centre of its ~500 m cell (lib/location/maskLocation.ts).
+      const masked = maskLocation({ latitude: 47.4979, longitude: 19.0402 });
       expect(auth.signUp.mock.calls[0][0].options.data).toEqual({
         full_name: VALID.name,
         username: "anna",
-        location: "POINT(19.0402 47.4979)",
+        location: `POINT(${masked.longitude} ${masked.latitude})`,
         location_radius_m: 1500,
         bad_boy: false,
       });

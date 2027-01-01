@@ -39,6 +39,13 @@ default_pool_size = 20
 # Maximum number of client connections allowed.
 max_client_conn = 100
 
+[db.seed]
+# If enabled, seeds the database after migrations during a db reset.
+enabled = true
+# Specifies an ordered list of seed files to load during db reset.
+# seed_requests.sql refers to the profiles created by seed.sql, so it must run after it.
+sql_paths = ["./seed.sql", "./seed_requests.sql"]
+
 [realtime]
 enabled = true
 # Bind realtime via either IPv4 or IPv6. (default: IPv4)
@@ -205,6 +212,11 @@ verify_jwt = false
 # caller itself with isServiceRoleRequest, so the gateway gate adds nothing here
 # either — it is satisfied by the anon key, which ships inside the published app.
 [functions.on-profile-delete]
+verify_jwt = false
+
+# Fired weekly by pg_cron (private.trigger_weekly_admin_report). Checks the
+# caller itself with isServiceRoleRequest, like notify.
+[functions.weekly-report]
 verify_jwt = false
 
 [analytics]

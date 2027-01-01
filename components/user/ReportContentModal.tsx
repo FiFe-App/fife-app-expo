@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase/supabase";
 import { useState } from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
+import { View, useWindowDimensions } from "react-native";
+import { ModalScrollView } from "@/components/ModalScrollView";
 import {
   Button,
   RadioButton,
@@ -25,7 +26,8 @@ export type ReportTargetType =
   | "message"
   | "group_message"
   | "biznisz"
-  | "comment";
+  | "comment"
+  | "request";
 
 interface ReportContentModalProps {
   show: boolean;
@@ -48,6 +50,7 @@ const targetNouns: Record<ReportTargetType, string> = {
   group_message: "ezt az üzenetet",
   biznisz: "ezt a bizniszt",
   comment: "ezt a kommentet",
+  request: "ezt a kérést",
 };
 
 const reportReasons = [
@@ -149,7 +152,7 @@ const ReportContentModal = ({
               </Button>
             </View>
           ) : (
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ModalScrollView>
               <Text variant="titleMedium">{title}</Text>
               {targetType !== "profile" && !!label && (
                 <Text
@@ -240,7 +243,7 @@ const ReportContentModal = ({
                   Küldés
                 </Button>
               </View>
-            </ScrollView>
+            </ModalScrollView>
           )}
         </ModalCard>
     </KeyboardAwareModal>

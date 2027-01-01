@@ -53,8 +53,9 @@ import {
   useGlobalSearchParams,
 } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Platform, ScrollView, useWindowDimensions, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
+import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import openMap from "react-native-open-maps";
 import {
   ActivityIndicator,
@@ -67,6 +68,7 @@ import {
   TouchableRipple,
 } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
+import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 // Stable empties for a signed-out visitor while the public data is loading.
 const NO_COMMENTS: Comment[] = [];
@@ -217,16 +219,19 @@ export default function Index() {
   // A visitor with no account cannot open a chat, so the in-app message
   // contact is left out for them; every other kind (phone, e-mail, web) works
   // just as well from a shared link.
-  const visibleContacts = myUid
+  // "Rám írhatsz" is a personal offer of support, not a way to reach the
+  // biznisz, so it stays on the profile only.
+  const visibleContacts = (myUid
     ? contacts
-    : contacts.filter((c) => c.type !== "MESSAGE");
+    : contacts.filter((c) => c.type !== "MESSAGE")
+  ).filter((c) => c.type !== "I-HELP-YOU");
   const visibleDefaultContact =
     myUid || defaultContact?.type !== "MESSAGE" ? defaultContact : null;
   const { myLocation } = useMyLocation();
   const [commentsCount, setCommentsCount] = useState<number>();
   const isNew = data?.created_at && new Date().getTime() - new Date(data.created_at).getTime() < 1000 * 60 * 60 * 24 * 10;
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   const [tab, setTab] = useState<"overview" | "reviews">("overview");
   // Height of the (non-sticky) header block. Since it sits at y=0, its height
   // equals the sticky tab bar's scroll offset. Measuring the header instead of
@@ -466,16 +471,6 @@ export default function Index() {
           }
           style={{ elevation: 0, shadowOpacity: 0, borderBottomWidth: 0 }} />
       }} />
-      {/* iOS keyboard handling comes from the ScrollView's
-          automaticallyAdjustKeyboardInsets (below); this app is edge-to-edge on
-          Android where that prop is a no-op and the window does not resize, so
-          Android needs an active KeyboardAvoidingView instead. enabled per-OS so
-          neither platform double-compensates. */}
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        enabled={Platform.OS === "android"}
-      >
       <ThemedView style={{ flex: 1 }}>
         {!data && !error && (
           <View style={{ paddingTop: Spacing.xxxl, alignItems: "center" }}>
@@ -503,12 +498,10 @@ export default function Index() {
           />
         )}
         {!!id && !!data && (
-          <ScrollView
+          <KeyboardScrollView
             ref={scrollRef}
             stickyHeaderIndices={[1]}
-            automaticallyAdjustKeyboardInsets
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: Spacing.xxl, minHeight: windowHeight+ 100 }}
+            contentContainerStyle={{ paddingBottom: Spacing.xxl + MODE_SWITCH_CLEARANCE, minHeight: windowHeight+ 100 }}
           >
             {/* HEADER (index 0) */}
             <View
@@ -882,7 +875,7 @@ export default function Index() {
                 </View>
               )}
             </View>
-          </ScrollView>
+          </KeyboardScrollView>
         )}
         {!!myUid && !myBuziness && !!data && (
           <Portal>
@@ -909,7 +902,6 @@ export default function Index() {
           </Portal>
         )}
       </ThemedView>
-      </KeyboardAvoidingView>
     </>
   );
 }

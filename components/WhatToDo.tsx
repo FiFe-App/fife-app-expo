@@ -5,7 +5,7 @@ import { ThemedView } from "./ThemedView";
 import { ThemedText } from "./ThemedText";
 import features from "./whatToDoFeatures.json";
 import style from "./styles";
-import { Link } from "expo-router";
+import { Href, Link } from "expo-router";
 import { Spacing } from "@/constants/spacing";
 
 interface FeatureItem {
@@ -111,7 +111,7 @@ export const WhatToDo: React.FC<WhatToDoProps> = ({ visible, onDismiss }) => {
               {selected.links && selected.links.length > 0 && (
                 <View style={{ marginBottom: Spacing.lg, flexWrap:"wrap" }}>
                   {selected.links.map((l) => 
-                    (<Link asChild key={l.url} href={l.url} style={{ marginBottom: 6 }}>
+                    (<Link asChild key={l.url} href={l.url as Href} style={{ marginBottom: 6 }}>
                       <Button onPress={()=>onDismiss()}
                         mode="contained">{l.title}</Button>
                     </Link>

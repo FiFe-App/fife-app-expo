@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useSelector } from "react-redux";
 import { supabase } from "@/lib/supabase/supabase";
 import { Dimensions } from "react-native";
@@ -13,8 +13,12 @@ export const NO_NEARBY_USERS = "Nincs még FiFe a környékeden";
 export const NO_NEARBY_USERS_HINT =
   "Csak azok jelennek meg, akik megadták a környéküket a profiljukban.";
 
-export function useFifeSearch() {
-  const PAGE_SIZE = Math.floor(Dimensions.get("window").height / 100);
+/**
+ * `pageSize` defaults to what fits the screen as rows; the map view asks for more, since every
+ * fife on it is a pin.
+ */
+export function useFifeSearch(pageSize?: number) {
+  const PAGE_SIZE = pageSize ?? Math.floor(Dimensions.get("window").height / 100);
 
   const { myLocation } = useMyLocation();
 
@@ -33,6 +37,10 @@ export function useFifeSearch() {
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [skip, setSkip] = useState(0);
+  // Which fetch is the latest: a fetch starts again whenever the place, the page size or the
+  // reload changes, and an older answer that comes back after a newer one must not replace it
+  // (nor end the newer one's loading) — its fifék would stay on the map as if they were the new.
+  const requestIdRef = useRef(0);
 
   const getSearchLocation = useCallback(() => {
     // Priority: 1) User-selected location, 2) GPS location, 3) profile location
@@ -61,8 +69,7 @@ export function useFifeSearch() {
   }, [searchCircle, myLocation, profileLocation]);
 
   const fetch = useCallback(async () => {
-    console.log("fetching nearest users");
-    
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     setSkip(0);
@@ -86,6 +93,7 @@ export function useFifeSearch() {
         skip: 0,
         take: PAGE_SIZE,
       });
+      if (requestId !== requestIdRef.current) return;
 
       if (error) {
         console.log(error);
@@ -99,6 +107,7 @@ export function useFifeSearch() {
       setHasMore((profiles?.length || 0) === PAGE_SIZE);
       setLoading(false);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : "Unknown error");
       setData([]);
       setLoading(false);
@@ -107,7 +116,9 @@ export function useFifeSearch() {
 
   const fetchNextPage = useCallback(async () => {
     if (!hasMore || loading) return;
-    
+
+    // A next page belongs to the fetch it continues: a new fetch makes it stale.
+    const requestId = requestIdRef.current;
     setLoading(true);
     setError(null);
     const nextSkip = skip + PAGE_SIZE;
@@ -128,7 +139,8 @@ export function useFifeSearch() {
         skip: nextSkip,
         take: PAGE_SIZE,
       });
-      
+      if (requestId !== requestIdRef.current) return;
+
       if (error) {
         
         console.error(error);
@@ -143,6 +155,7 @@ export function useFifeSearch() {
       setSkip(nextSkip);
       setLoading(false);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : "Unknown error");
       setLoading(false);
     }

@@ -55,6 +55,17 @@ async function create(body: string | null) {
     secondary_url: str(payload.secondaryUrl),
   };
 
+  // Csak az app egy oldala ("/..."), webes, levél- vagy telefonlink: egy
+  // javascript: vagy data: link a webes appban kódot futtatna.
+  for (const [url, name] of [
+    [row.primary_url, "Első"],
+    [row.secondary_url, "Második"],
+  ] as const) {
+    if (url && !/^\/(?!\/)/.test(url) && !/^(https?:\/\/|mailto:|tel:)/i.test(url)) {
+      return json(400, { error: `${name} gomb: a link "/" (app oldal), https://, mailto: vagy tel: legyen.` });
+    }
+  }
+
   // Félig kitöltött gomb az appban egyszerűen nem jelenne meg — inkább itt
   // szóljunk, mint hogy csendben eltűnjön.
   for (const [label, url, name] of [

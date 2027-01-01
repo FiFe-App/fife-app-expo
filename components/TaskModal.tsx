@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Linking, ScrollView, View, useWindowDimensions } from "react-native";
+import { Linking, View, useWindowDimensions } from "react-native";
+import { ModalScrollView } from "@/components/ModalScrollView";
 import {
   Chip,
   Icon,
@@ -17,6 +18,7 @@ import {
   setTaskReminder,
   snoozeTask,
   toggleSubtask,
+  toggleTask,
   updateTaskTitle,
 } from "@/redux/reducers/userReducer";
 import {
@@ -163,6 +165,18 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
     onDismiss();
   };
 
+  // Ticking the task off here works like the circle in the list; a task just
+  // finished closes the modal, reopening one keeps it open.
+  const handleToggleDone = () => {
+    dispatch(toggleTask(task.id));
+    if (task.checked) return;
+    if (task.remindAt) {
+      dispatch(setTaskReminder({ id: task.id, remindAt: null }));
+      cancelTaskReminder(task.id);
+    }
+    onDismiss();
+  };
+
   const handleSearch = () => {
     Linking.openURL(googleSearchUrl(task.title)).catch(() => {});
   };
@@ -179,7 +193,7 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
       contentContainerStyle={modalContainerStyle}
     >
       <ModalCard style={{ maxHeight: (windowHeight - keyboardHeight) * 0.9 }}>
-        <ScrollView keyboardShouldPersistTaps="handled">
+        <ModalScrollView>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             {editingTitle ? (
               <TextInput
@@ -201,6 +215,13 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
               icon={editingTitle ? "check" : "pencil"}
               accessibilityLabel={editingTitle ? "Cím mentése" : "Cím szerkesztése"}
               onPress={editingTitle ? saveTitle : startEditTitle}
+            />
+            <IconButton
+              icon="delete"
+              iconColor={theme.colors.error}
+              // An icon alone says nothing to a screen reader.
+              accessibilityLabel="Feladat törlése"
+              onPress={() => setConfirmDelete(true)}
             />
           </View>
           {subtasks.length === 0 && (
@@ -342,27 +363,22 @@ export default function TaskModal({ taskId, onDismiss }: TaskModalProps) {
                 </View>
               </View>
             ) : (
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                <Button
-                  icon="delete-outline"
-                  textColor={theme.colors.error}
-                  onPress={() => setConfirmDelete(true)}
+              <View style={{ gap: Spacing.sm }}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "flex-end",
+                    alignItems: "center",
+                  }}
                 >
-                  Feladat törlése
-                </Button>
-                <Button mode="contained-tonal" icon="magnify" onPress={handleSearch}>
-                  Keress rá
-                </Button>
+                  <Button mode="contained-tonal" icon="magnify" onPress={handleSearch}>
+                    Keress rá
+                  </Button>
+                </View>
               </View>
             )}
           </View>
-        </ScrollView>
+        </ModalScrollView>
       </ModalCard>
     </KeyboardAwareModal>
   );

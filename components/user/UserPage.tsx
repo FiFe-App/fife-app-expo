@@ -42,10 +42,10 @@ import globStyles from "@/constants/Styles";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { viewFunction } from "@/redux/reducers/tutorialReducer";
-import Measure from "@/components/tutorial/Measure";
 import SectionLabel from "@/components/buziness/SectionLabel";
 import { useAppTheme } from "@/assets/theme";
 import { ThemedText } from "../ThemedText";
+import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 type UserInfo = Partial<Tables<"profiles">>;
 
@@ -166,7 +166,7 @@ export default function UserPage() {
       {<Stack.Screen options={{ title:myProfile ? "Így látnak mások" : "" }} />}
       <ThemedView style={{ flex: 1 }}>
         {data && uid && (
-          <ScrollView contentContainerStyle={{ paddingBottom: myProfile ? 96 : 0 }}>
+          <ScrollView contentContainerStyle={{ paddingBottom: (myProfile ? 96 : 0) + MODE_SWITCH_CLEARANCE }}>
             <ThemedView style={{ paddingHorizontal: Spacing.md, paddingTop: Spacing.xxl, paddingBottom: Spacing.xl, gap: Spacing.xl }}>
               {/* Report / Block buttons */}
               {!myProfile && (
@@ -352,14 +352,12 @@ export default function UserPage() {
             </ThemedView>
 
             {/* Businesses */}
-            <Measure name="user-biznisz-tabs">
-              <MyBuzinesses
-                buzinesses={buzinesses}
-                loading={buzinessesLoading}
-                myProfile={false}
-                name={data.full_name ?? undefined}
-              />
-            </Measure>
+            <MyBuzinesses
+              buzinesses={buzinesses}
+              loading={buzinessesLoading}
+              myProfile={false}
+              name={data.full_name ?? undefined}
+            />
           </ScrollView>
         )}
       </ThemedView>

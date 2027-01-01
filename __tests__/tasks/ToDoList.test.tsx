@@ -9,6 +9,9 @@ import {
   cancelTaskReminder,
   scheduleTaskReminder,
 } from "@/lib/notifications/scheduleTaskReminder";
+import { __resetRouter, router } from "@/test-utils/mocks/expo-router";
+
+jest.mock("expo-router", () => require("@/test-utils/mocks/expo-router"));
 
 // The module talks to the OS notification scheduler; only the calls matter here.
 jest.mock("@/lib/notifications/scheduleTaskReminder", () => ({
@@ -123,7 +126,7 @@ describe("ToDoList", () => {
     const store = await setup();
     await fireEvent.press(screen.getByLabelText("Adóbevallás"));
 
-    await fireEvent.press(screen.getByText("Feladat törlése"));
+    await fireEvent.press(screen.getByLabelText("Feladat törlése"));
     expect(store.getState().user.tasks).toHaveLength(1);
 
     await fireEvent.press(screen.getByText("Törlés"));

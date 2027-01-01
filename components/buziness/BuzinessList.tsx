@@ -10,19 +10,25 @@ import {
   loadBuzinesses,
 } from "@/redux/reducers/buzinessReducer";
 import { useMyLocation } from "@/hooks/useMyLocation";
-import Measure from "../tutorial/Measure";
 import { ThemedView } from "../ThemedView";
+import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
 interface BuzinessListProps {
   load: () => void;
   canLoadMore: boolean;
   error: string | null;
+  /** Above the first row, e.g. the "new request" button. */
+  header?: React.ReactElement;
+  /** Under the last row (and under the loading / error line). */
+  footer?: React.ReactNode;
 }
 
 export const BuzinessList: React.FC<BuzinessListProps> = ({
   load,
   canLoadMore,
   error,
+  header,
+  footer,
 }) => {
   const dispatch = useDispatch();
 
@@ -41,6 +47,7 @@ export const BuzinessList: React.FC<BuzinessListProps> = ({
           recommendations: 0,
           radius: 0,
           location: "",
+          relevance: 0,
           buzinessRecommendations: [],
         },
       ]),
@@ -59,11 +66,9 @@ export const BuzinessList: React.FC<BuzinessListProps> = ({
       {buzinessItem.id === -1 ? (
         <Divider style={{ marginVertical: Spacing.lg }} />
       ) : (
-        <Measure name={ind === 0 ? "first-biznisz" : null}>
-          <View>
-            <BuzinessItem data={buzinessItem} />
-          </View>
-        </Measure>
+        <View>
+          <BuzinessItem data={buzinessItem} />
+        </View>
       )}</>),
     [],
   );
@@ -88,9 +93,10 @@ export const BuzinessList: React.FC<BuzinessListProps> = ({
             Nem található több biznisz
           </ThemedText>
         ) : null}
+        {footer}
       </View>
     ),
-    [error, loading, buzinesses.length],
+    [error, loading, buzinesses.length, footer],
   );
 
   const listEmpty = useMemo(
@@ -115,6 +121,7 @@ export const BuzinessList: React.FC<BuzinessListProps> = ({
         onEndReached={onEndReached}
         onEndReachedThreshold={0.3}
         ListEmptyComponent={listEmpty}
+        ListHeaderComponent={header}
         ListFooterComponent={listFooter}
       />
     </View>
@@ -129,6 +136,7 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     marginVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
+    paddingBottom: MODE_SWITCH_CLEARANCE,
   },
   footer: {
     padding: Spacing.lg,

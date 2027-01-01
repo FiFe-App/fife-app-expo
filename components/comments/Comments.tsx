@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import {
   ActivityIndicator,
+  Icon,
   IconButton,
   Menu,
   Modal,
@@ -40,7 +41,7 @@ import { BorderRadius } from "@/constants/borderRadius";
 import ReportContentModal from "../user/ReportContentModal";
 import BlockUserModal from "../user/BlockUserModal";
 
-const Comments = ({ path, placeholder, limit = 10, style, publicComments }: CommentsProps) => {
+const Comments = ({ path, placeholder, limit = 10, style, publicComments, closed, closedText }: CommentsProps) => {
   const dispatch = useDispatch();
   const navigation = router;
   const theme = useTheme();
@@ -181,7 +182,8 @@ const Comments = ({ path, placeholder, limit = 10, style, publicComments }: Comm
   const handleSend = async () => {
     if (author && text && uid && !loading) {
       setLoading(true);
-      await supabase
+      // Wrapped: the query builder is typed as a bare PromiseLike, without `.catch`.
+      await Promise.resolve(supabase
         .from("comments")
         .insert({
           author: uid,
@@ -221,8 +223,8 @@ const Comments = ({ path, placeholder, limit = 10, style, publicComments }: Comm
           // Only now: sending again while the image uploads would post twice.
           setLoading(false);
           setText("");
-        })
-        .catch((error) => {
+        }))
+        .catch((error: unknown) => {
           setLoading(false);
           console.error("Unexpected error posting comment:", error);
           dispatch(
@@ -312,10 +314,64 @@ const Comments = ({ path, placeholder, limit = 10, style, publicComments }: Comm
 
   return (
     <View
-      style={[{ flex: 1 }, style]}
+      style={[{ flex: undefined }, style]}
     >
+      {closed ? (
+        <View
+          testID="comments-closed"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: Spacing.sm,
+            padding: Spacing.md,
+            borderRadius: BorderRadius.md,
+            backgroundColor: theme.colors.surfaceVariant,
+          }}
+        >
+          <Icon source="lock-outline" size={20} color={theme.colors.onSurfaceVariant} />
+          <ThemedText style={{ flex: 1, color: theme.colors.onSurfaceVariant }}>
+            {closedText ?? "A hozzászólás le van zárva."}
+          </ThemedText>
+        </View>
+      ) : (
+      <View style={{ flexDirection: "row" }}>
+        <View style={{ flex: 1 }}>
+          <TextInput
+            style={{ paddingRight: 95 }}
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={handleSend}
+            returnKeyType="send"
+            submitBehavior="submit"
+            disabled={!uid || loading}
+            placeholder={
+              uid
+                ? placeholder
+                  ? placeholder
+                  : "Kommented"
+                : "Jelentkezz be a hozzászóláshoz."
+            }
+          />
+        </View>
+        <View style={{ position: "absolute", right: 0, flexDirection: "row" }}>
+          {image ? (
+            <ImageBackground source={{ uri: image.uri }}>
+              <IconButton icon="close" onPress={dismissImage} />
+            </ImageBackground>
+          ) : (
+            <IconButton icon="image" onPress={pickImage} disabled={!uid} />
+          )}
+          <IconButton
+            icon="send"
+            onPress={handleSend}
+            disabled={!uid || !text}
+            loading={loading}
+          />
+        </View>
+      </View>
+      )}
       {
-        <View style={{ paddingBottom: 10, flex:1, minHeight: 200 }}>
+        <View style={{ paddingBottom: 10, flex:undefined, minHeight: 0 }}>
           {!!visibleComments.length &&
             visibleComments.map((comment, ind) => {
               return (
@@ -403,41 +459,6 @@ const Comments = ({ path, placeholder, limit = 10, style, publicComments }: Comm
           </ThemedText>
         )
       )}
-      <View style={{ flexDirection: "row" }}>
-        <View style={{ flex: 1 }}>
-          <TextInput
-            style={{ paddingRight: 95 }}
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={handleSend}
-            returnKeyType="send"
-            submitBehavior="submit"
-            disabled={!uid || loading}
-            placeholder={
-              uid
-                ? placeholder
-                  ? placeholder
-                  : "Kommented"
-                : "Jelentkezz be a hozzászóláshoz."
-            }
-          />
-        </View>
-        <View style={{ position: "absolute", right: 0, flexDirection: "row" }}>
-          {image ? (
-            <ImageBackground source={{ uri: image.uri }}>
-              <IconButton icon="close" onPress={dismissImage} />
-            </ImageBackground>
-          ) : (
-            <IconButton icon="image" onPress={pickImage} disabled={!uid} />
-          )}
-          <IconButton
-            icon="send"
-            onPress={handleSend}
-            disabled={!uid || !text}
-            loading={loading}
-          />
-        </View>
-      </View>
 
       <Menu
         visible={!!uid && !!menuAnchor}

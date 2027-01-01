@@ -8,10 +8,9 @@ import { UserState } from "@/redux/store.type";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Link, Redirect, router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { openBrowserAsync } from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 
 import { makeRedirectUri } from "expo-auth-session";
 import { Button, Checkbox, HelperText, Icon, TextInput as PaperTextInput } from "react-native-paper";
@@ -19,6 +18,9 @@ import { useDispatch, useSelector } from "react-redux";
 import UsernameInput from "@/components/UsernameInput";
 import { Spacing } from "@/constants/spacing";
 import { PRIVACY_URL, TERMS_URL } from "@/constants/legal";
+import { openExternalUrl } from "@/lib/openExternalUrl";
+import { maskLocation } from "@/lib/location/maskLocation";
+import { addSnack } from "@/redux/reducers/infoReducer";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
 
@@ -36,6 +38,10 @@ interface SignupMetadata {
 export default function Index() {
   const theme = useAppTheme();
   const dispatch = useDispatch();
+  // A link that cannot open says so: a tap that does nothing is the bug report we had.
+  const openLegal = async (url: string) => {
+    if (!(await openExternalUrl(url))) dispatch(addSnack({ title: `Nem sikerült megnyitni: ${url}` }));
+  };
   // Seeded from the redux draft so "Vissza" and back through the join wizard
   // (which remounts this screen rather than restoring the previous one)
   // doesn't make the visitor retype everything. Password is deliberately
@@ -53,7 +59,6 @@ export default function Index() {
   const [error, setError] = useState<string | undefined>();
   const [existingAccount, setExistingAccount] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
   const nameRef = useRef<{ focus: () => void } | null>(null);
   const usernameRef = useRef<{ focus: () => void } | null>(null);
   const emailRef = useRef<{ focus: () => void } | null>(null);
@@ -105,8 +110,10 @@ export default function Index() {
       if (userLocation &&
           typeof userLocation.lat === "number" &&
           typeof userLocation.lng === "number") {
-        // Format as PostGIS POINT string
-        metadata.location = `POINT(${userLocation.lng} ${userLocation.lat})`;
+        // Format as PostGIS POINT string. Only the ~500 m cell's centre: the
+        // exact home never leaves the phone (the server masks it again).
+        const masked = maskLocation({ latitude: userLocation.lat, longitude: userLocation.lng });
+        metadata.location = `POINT(${masked.longitude} ${masked.latitude})`;
         if (typeof userLocation.radius === "number") {
           metadata.location_radius_m = userLocation.radius;
         }
@@ -176,17 +183,10 @@ export default function Index() {
 
   if (uid) return <Redirect href="/" />;
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, minHeight: 0 }}
-      behavior="padding"
-      keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
-    >
       <ThemedView style={{ flex: 1, minHeight: 0, padding: Spacing.lg, paddingTop: Spacing.xxxl, paddingBottom: 60 }}>
-        <ScrollView
-          ref={scrollViewRef}
+        <KeyboardScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: Spacing.xl }}
-          keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
@@ -219,7 +219,6 @@ export default function Index() {
                 autoCorrect={false}
                 returnKeyType="next"
                 submitBehavior="submit"
-                onFocus={() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })}
                 onSubmitEditing={() => focusNextInput(usernameRef)}
               />
               <HelperText type="info">A neved látható lesz mindenki számára, aki tag.</HelperText>
@@ -235,7 +234,6 @@ export default function Index() {
               label="Felhasználónév"
               style={{ marginTop: Spacing.sm }}
               returnKeyType="next"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 80, animated: true })}
               onSubmitEditing={() => focusNextInput(emailRef)}
             />
             <PaperTextInput
@@ -258,7 +256,6 @@ export default function Index() {
               autoCorrect={false}
               returnKeyType="next"
               submitBehavior="submit"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 180, animated: true })}
               onSubmitEditing={() => focusNextInput(passwordRef)}
             />
             <PaperTextInput
@@ -272,7 +269,6 @@ export default function Index() {
               textContentType="newPassword"
               returnKeyType="next"
               submitBehavior="submit"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 280, animated: true })}
               onSubmitEditing={() => focusNextInput(passwordAgainRef)}
               right={
                 <PaperTextInput.Icon
@@ -304,7 +300,6 @@ export default function Index() {
               autoComplete="new-password"
               textContentType="newPassword"
               returnKeyType="done"
-              onFocus={() => scrollViewRef.current?.scrollTo({ y: 360, animated: true })}
               onSubmitEditing={() => canSubmit && createUser()}
               right={
                 <PaperTextInput.Icon
@@ -316,17 +311,23 @@ export default function Index() {
                 />
               }
             />
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: Spacing.lg }}>
-              <Checkbox
+            <HelperText type="info" style={{ paddingHorizontal: 0, marginTop: Spacing.lg  }}>
+              A FiFe appon nulla tolerancia van a sértő, bántó vagy törvénybe ütköző
+              tartalommal és a bántalmazó felhasználókkal szemben. A jelentéseket
+              24 órán belül kivizsgáljuk, a tartalmat eltávolítjuk, a szabályszegő
+              felhasználót pedig kizárjuk.
+            </HelperText>
+            <View style={{ flexDirection: "row", alignItems: "center"}}>
+              <Checkbox.Android
                 onPress={() => toggleAcceptConditions()}
                 status={acceptConditions ? "checked" : "unchecked"}
               />
               <ThemedText variant="labelLarge" style={{ flex: 1, flexWrap: "wrap" }} onPress={() => toggleAcceptConditions()}>
-                {"Elolvastam és elfogadom a sértő tartalommal és bántalmazó felhasználókkal szembeni nulla toleranciát kimondó "}
+                {"Elolvastam és elfogadom a "}
                 <ThemedText
                   variant="labelLarge"
                   type="link"
-                  onPress={(e) => { e.stopPropagation?.(); openBrowserAsync(TERMS_URL); }}
+                  onPress={(e) => { e.stopPropagation?.(); openLegal(TERMS_URL); }}
                 >
                   Felhasználási feltételeket
                 </ThemedText>
@@ -334,21 +335,14 @@ export default function Index() {
                 <ThemedText
                   variant="labelLarge"
                   type="link"
-                  onPress={(e) => { e.stopPropagation?.(); openBrowserAsync(PRIVACY_URL); }}
+                  onPress={(e) => { e.stopPropagation?.(); openLegal(PRIVACY_URL); }}
                 >
                   Adatkezelési tájékoztatót
                 </ThemedText>
                 {"."}          
               </ThemedText>
             </View>
-            <HelperText type="info" style={{ paddingHorizontal: 0 }}>
-              A FiFe-n nulla tolerancia van a sértő, bántó vagy törvénybe ütköző
-              tartalommal és a bántalmazó felhasználókkal szemben. A jelentéseket
-              24 órán belül kivizsgáljuk, a tartalmat eltávolítjuk, a szabályszegő
-              felhasználót pedig kizárjuk.
-            </HelperText>
           </View>
-        </ScrollView>
         <View style={{ maxWidth: 400, width: "100%" }}>
           <Button
             mode="contained"
@@ -382,7 +376,7 @@ export default function Index() {
             </ThemedView>
           )}
         </View>
+        </KeyboardScrollView>
       </ThemedView>
-    </KeyboardAvoidingView>
   );
 }

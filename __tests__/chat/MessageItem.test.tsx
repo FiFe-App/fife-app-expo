@@ -105,3 +105,75 @@ describe("MessageItem replies and hearts", () => {
     expect(screen.queryByText("1")).toBeNull();
   });
 });
+
+describe("MessageItem pictures", () => {
+  const withImages = (images: string[]) => ({ ...message("u2"), text: "", image: images[0], images });
+
+  it("hearts a picture on a double tap", async () => {
+    const onToggleHeart = jest.fn();
+    await renderItem({ message: withImages(["u2/a.jpg"]), onToggleHeart });
+
+    const picture = screen.getByLabelText("Kép 1 / 1");
+    await fireEvent.press(picture);
+    await fireEvent.press(picture);
+
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows up to four pictures and counts the rest", async () => {
+    await renderItem({ message: withImages(["a", "b", "c", "d", "e", "f"].map((n) => `u2/${n}`)) });
+
+    expect(screen.getByLabelText("Kép 4 / 6")).toBeTruthy();
+    expect(screen.queryByLabelText("Kép 5 / 6")).toBeNull();
+    expect(screen.getByText("+2")).toBeTruthy();
+  });
+
+  it("hearts a GIF on a double tap", async () => {
+    const onToggleHeart = jest.fn();
+    await renderItem({
+      message: { ...message("u2"), text: "", gif: "https://media.giphy.com/media/x/200.gif" },
+      onToggleHeart,
+    });
+
+    const gif = screen.getByLabelText("GIF");
+    await fireEvent.press(gif);
+    await fireEvent.press(gif);
+
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("MessageItem double tap", () => {
+  it("hearts a text message on a double tap", async () => {
+    const onToggleHeart = jest.fn();
+    const onPress = jest.fn();
+    await renderItem({ onToggleHeart, onPress });
+
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it("still hearts on a double tap after a long press opened the actions", async () => {
+    const onToggleHeart = jest.fn();
+    const onLongPress = jest.fn();
+    await renderItem({ onToggleHeart, onLongPress });
+
+    await fireEvent(screen.getByText("Sziasztok!"), "longPress");
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+    await fireEvent.press(screen.getByText("Sziasztok!"));
+
+    expect(onToggleHeart).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts the hearts in 1:1 chats too", async () => {
+    await renderItem({ hearted: true, heartCount: 2, heartedByMe: true });
+
+    expect(screen.getByTestId("message-heart")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+  });
+});

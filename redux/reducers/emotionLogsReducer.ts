@@ -1,8 +1,9 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { EmotionLogLocal, EmotionLogsState } from "../store.type";
+import { EmotionDraft, EmotionLogLocal, EmotionLogsState } from "../store.type";
 
 const initialState: EmotionLogsState = {
   logs: [],
+  drafts: {},
 };
 
 const emotionLogsSlice = createSlice({
@@ -33,6 +34,22 @@ const emotionLogsSlice = createSlice({
           updated_at: now,
         });
       }
+      // Saved, so there is nothing left to recover for this day.
+      delete state.drafts?.[payload.log_date];
+    },
+    setEmotionDraft: (
+      state,
+      { payload }: PayloadAction<{ log_date: string; draft: EmotionDraft }>
+    ) => {
+      const { log_date, draft } = payload;
+      if (draft.rate === null && !draft.note.trim()) {
+        delete state.drafts?.[log_date];
+        return;
+      }
+      state.drafts = { ...state.drafts, [log_date]: draft };
+    },
+    clearEmotionDraft: (state, { payload }: PayloadAction<string>) => {
+      delete state.drafts?.[payload];
     },
     markSynced: (state, { payload }: PayloadAction<string>) => {
       const entry = state.logs.find((l) => l.log_date === payload);
@@ -54,7 +71,13 @@ const emotionLogsSlice = createSlice({
   },
 });
 
-export const { upsertLog, markSynced, mergeFromServer, clearEmotionLogs } =
-  emotionLogsSlice.actions;
+export const {
+  upsertLog,
+  setEmotionDraft,
+  clearEmotionDraft,
+  markSynced,
+  mergeFromServer,
+  clearEmotionLogs,
+} = emotionLogsSlice.actions;
 
 export default emotionLogsSlice;

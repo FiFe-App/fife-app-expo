@@ -1,7 +1,5 @@
-import MapSelector from "@/components/MapSelector/MapSelector";
-import containerStyle from "@/components/styles";
+import LocationPicker from "@/components/MapSelector/LocationPicker";
 import TagInput from "@/components/TagInput";
-import { useMyLocation } from "@/hooks/useMyLocation";
 import locationToCoords from "@/lib/functions/locationToCoords";
 import {
   showDialog,
@@ -16,24 +14,19 @@ import { invokeFunction } from "@/lib/supabase/invokeFunction";
 import { countBucket, trackEvent } from "@/lib/analytics";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View } from "react-native";
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import {
   Dialog,
   HelperText,
   Icon,
   IconButton,
-  Modal,
-  Portal,
-  SegmentedButtons,
   Surface,
   Switch,
   Text,
   TextInput,
 } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
-import { Marker } from "../mapView/mapView";
-import FiFeMap from "../mapView/FiFeMap";
 import { ThemedView } from "../ThemedView";
 import BuzinessMediaUpload, {
   BuzinessMediaUploadHandle,
@@ -52,7 +45,6 @@ import {
 } from "@/hooks/useBuzinessDraft";
 import getImagesUrlFromSupabase from "@/lib/functions/getImagesUrlFromSupabase";
 import getMediaKind from "@/lib/functions/getMediaKind";
-import NewMarkerIcon from "@/assets/images/newMarkerIcon";
 import BuzinessItem from "./BuzinessItem";
 import { Button } from "../Button";
 import ContactEditScreen from "./ContactEditScreen";
@@ -108,9 +100,7 @@ export default function BuzinessEditScreen({
     >;
     getContacts: () => Optional<Tables<"contacts">, "id">[];
   }>(null);
-  const { myLocation } = useMyLocation();
   const [circle, setCircle] = useState<CircleType | undefined>(undefined);
-  const selectedLocation = circle?.location || myLocation?.coords;
   const [loading, setLoading] = useState(false);
 
   // Everything typed here is kept across an app restart: Android reclaims a
@@ -141,7 +131,6 @@ export default function BuzinessEditScreen({
     setDefaultContact(values.defaultContact ?? undefined);
   }, []);
 
-  const [mapModalVisible, setMapModalVisible] = useState(false);
   const [helpVisible, setHelpVisible] = useState(false);
 
   const title = [newBuziness.title, ...categories].join(" $ ");
@@ -449,7 +438,11 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
           style={{ flex: 1 }}
           behavior="padding"
         >
-        <ScrollView
+        {/* KeyboardAwareScrollView follows the focused input as it grows while typing (the
+            description is multiline), so its last line stays above the keyboard. The Mentés
+            bar below the list also covers part of the visible area, hence the larger offset. */}
+        <KeyboardAwareScrollView
+          bottomOffset={140}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: Spacing.md,
@@ -552,67 +545,13 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
           <View style={{ gap: Spacing.sm }}>
             <SectionLabel label="Hol érhető el a bizniszed?" />
             <Surface elevation={1} style={surfaceStyle}>
-              <SegmentedButtons
-                value={!circle ? "net" : "map"}
-                onValueChange={(v) => {
-                  if (v === "net") setCircle(undefined);
-                  else setMapModalVisible(true);
-                }}
-                buttons={[
-                  { value: "net", label: "Bárhol", icon: "wifi" },
-                  { value: "map", label: "Térképen", icon: "map-marker" },
-                ]}
+              <LocationPicker
+                value={circle}
+                onChange={setCircle}
+                previewHeight={200}
+                anywhereHint="A bizniszed interneten elérhető vagyis nincs földrajzi helyhez kötve."
+                testID="buziness-location"
               />
-              {circle ? (
-                <View
-                  style={{
-                    borderRadius: BorderRadius.md,
-                    overflow: "hidden",
-                    height: 200,
-                  }}
-                >
-                  <FiFeMap
-                    zoomControlEnabled={false}
-                    initialCamera={{
-                      center:
-                        selectedLocation || myLocation?.coords || undefined,
-                    }}
-                    style={{ width: "100%", height: 200 }}
-                    moveOnMarkerPress
-                  >
-                    {(!!selectedLocation || !!myLocation) && (
-                      <Marker
-                        coordinate={
-                          selectedLocation ||
-                          myLocation?.coords || {
-                            latitude: 47.4979,
-                            longitude: 19.0402,
-                          }
-                        }
-                        anchor={{ x: 0.5, y: 0.5 }}
-                      >
-                        <NewMarkerIcon width={24} height={24} />
-                      </Marker>
-                    )}
-                  </FiFeMap>
-                </View>
-              ) : (
-                <Text
-                  variant="bodyMedium"
-                  style={{ color: theme.colors.onSurfaceVariant }}
-                >
-                  A bizniszed interneten elérhető vagyis nincs földrajzi helyhez
-                  kötve.
-                </Text>
-              )}
-              {circle && (
-                <Button
-                  mode="contained-tonal"
-                  onPress={() => setMapModalVisible(true)}
-                >
-                  Környék módosítása
-                </Button>
-              )}
             </Surface>
           </View>
 
@@ -745,7 +684,7 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
               }}
             />
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
         <Surface
           elevation={2}
@@ -771,30 +710,6 @@ Ha, mondjuk, futószalagon gyártod a sütiket, és ezt felveszed a bizniszeid k
         </Surface>
         </KeyboardAvoidingView>
 
-        <Portal>
-          <Modal
-            visible={mapModalVisible}
-            onDismiss={() => setMapModalVisible(false)}
-            style={{ alignItems: "center" }}
-            contentContainerStyle={[
-              {
-                width: "90%",
-                height: "90%",
-              },
-            ]}
-            dismissableBackButton
-          >
-            <ThemedView style={containerStyle.containerStyle}>
-              <MapSelector
-                data={circle}
-                setData={setCircle}
-                setOpen={setMapModalVisible}
-                searchEnabled
-                markerOnly
-              />
-            </ThemedView>
-          </Modal>
-        </Portal>
       </ThemedView>
     </>
   );
