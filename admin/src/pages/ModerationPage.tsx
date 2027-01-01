@@ -17,26 +17,15 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 
-import { AuthError, fetchReports, moderate } from "../api";
-import type { ModerationAction, Report, ReportPerson, ReportStatus, ReportTargetType } from "../types";
-
-/** Az app bejelentő ablakának indokai (components/user/ReportContentModal.tsx). */
-const REASONS: Record<string, string> = {
-  objectionable_content: "Sértő, bántó vagy zaklató tartalom",
-  terms_violation: "Megszegte a feltételeket",
-  spam: "Spam vagy átverés",
-  not_trustworthy: "Nem megbízható",
-  illegal_activity: "Illegális tevékenység",
-};
-
-const TARGET_LABELS: Record<ReportTargetType, string> = {
-  profile: "Profil",
-  message: "Üzenet",
-  group_message: "Csoportüzenet",
-  biznisz: "Biznisz",
-  comment: "Komment",
-  request: "Kérés",
-};
+import { AuthError, fetchModerationQueue, moderate } from "../api";
+import {
+  REPORT_REASONS,
+  REPORT_TARGETS,
+  type ModerationAction,
+  type Report,
+  type ReportPerson,
+  type ReportStatus,
+} from "../types";
 
 const ACTIONS: Record<
   ModerationAction,
@@ -162,8 +151,8 @@ function ReportCard({ report, onAction }: { report: Report; onAction: (action: M
       <Stack gap="sm">
         <Group justify="space-between" wrap="nowrap" align="flex-start">
           <Group gap="xs">
-            <Badge>{TARGET_LABELS[report.targetType] ?? report.targetType}</Badge>
-            <Text fw={600}>{REASONS[report.reason] ?? report.reason}</Text>
+            <Badge>{REPORT_TARGETS[report.targetType] ?? report.targetType}</Badge>
+            <Text fw={600}>{REPORT_REASONS[report.reason] ?? report.reason}</Text>
           </Group>
           <Text size="xs" c="dimmed">
             #{report.id} · {formatDate(report.createdAt)}
@@ -257,7 +246,7 @@ export function ModerationPage({
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await fetchReports(status);
+      const data = await fetchModerationQueue(status);
       setReports(data.reports);
       onOpenCount?.(data.openCount);
     } catch (err) {
