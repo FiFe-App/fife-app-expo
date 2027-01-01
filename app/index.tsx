@@ -128,7 +128,8 @@ const Hero = () => {
           </Text>
           <View
             style={[
-              { flexDirection: wide ? "row" : "column", flexWrap: "wrap", gap: Spacing.md, marginTop: Spacing.sm },
+              // Wrapping only when in a row: a wrapping column shrinks to its content and leaves the buttons off-centre.
+              { flexDirection: wide ? "row" : "column", flexWrap: wide ? "wrap" : "nowrap", gap: Spacing.md, marginTop: Spacing.sm },
               !wide && styles.narrowActions,
             ]}
           >
@@ -137,8 +138,13 @@ const Hero = () => {
                 Letöltöm Androidra
               </Button>
             </Link>
-            <Link asChild href="/login">
+            <Link asChild href="/csatlakozom">
               <Button mode="contained" big style={styles.pill}>
+                Regisztrálok weben
+              </Button>
+            </Link>
+            <Link asChild href="/login">
+              <Button mode="outlined" big style={styles.pill}>
                 Bejelentkezem weben
               </Button>
             </Link>
@@ -278,7 +284,7 @@ const ModeSection = ({ mode, title, body, features, visual, visualFirst }: ModeS
       <View style={{ gap: Spacing.sm, alignSelf: wide ? "stretch" : "center" }}>
         {features.map((f) => (
           <View key={f} style={styles.featureRow}>
-            <View style={[styles.featureDot, { backgroundColor: "black" }]} />
+            <View style={[styles.featureDot, { backgroundColor: theme.colors.onSurface }]} />
             <Text variant="bodyLarge">{f}</Text>
           </View>
         ))}
@@ -406,7 +412,10 @@ const MiMode = () => {
 /** Full-bleed strip between the story and the "about me" part. */
 const Banner = () => {
   const theme = useAppTheme();
-  const { isDesktop, screenPadding } = useBreakpoint();
+  const { screenPadding } = useBreakpoint();
+  const { width } = useWindowDimensions();
+  // The headline and the big button only fit side by side from here up.
+  const wide = width > 860;
 
   return (
     <View
@@ -414,7 +423,7 @@ const Banner = () => {
         width: "100%",
         alignItems: "center",
         backgroundColor: theme.colors.surface,
-        paddingVertical: isDesktop ? 56 : Spacing.xxxl,
+        paddingVertical: wide ? 56 : Spacing.xxxl,
         paddingHorizontal: screenPadding + Spacing.lg,
         overflow: "hidden",
         zIndex: 1,
@@ -424,7 +433,7 @@ const Banner = () => {
         style={{
           width: "100%",
           maxWidth: 1000,
-          flexDirection: isDesktop ? "row" : "column",
+          flexDirection: wide ? "row" : "column",
           alignItems: "center",
           justifyContent: "space-between",
           gap: Spacing.xl,
@@ -432,7 +441,7 @@ const Banner = () => {
       >
         <View
           style={{
-            flexDirection: isDesktop ? "row" : "column",
+            flexDirection: wide ? "row" : "column",
             alignItems: "center",
             gap: Spacing.lg,
             flexShrink: 1,
@@ -444,8 +453,8 @@ const Banner = () => {
             contentFit="contain"
           />
           <Text
-            variant={isDesktop ? "headlineLarge" : "headlineMedium"}
-            style={{ flexShrink: 1, textAlign: isDesktop ? "left" : "center" }}
+            variant={wide ? "headlineLarge" : "headlineMedium"}
+            style={{ flexShrink: 1, textAlign: wide ? "left" : "center" }}
           >
             Csatlakozz egy innovatív közösséghez!
           </Text>

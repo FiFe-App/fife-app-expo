@@ -16,12 +16,13 @@ import { RootState } from "@/redux/store";
 const FADE_DURATION = 300;
 
 /**
- * Delays sourced from Splash.json, mapped onto a 5×5 grid.
+ * When each face of the 3×3 grid appears, in ms. Kept short: a first-time
+ * visitor cannot see the page until this is over.
  */
 const DELAYS: number[][] = [
-  [0,       5000, 6000],
-  [4000,    0,       0],
-  [3000,    2000, 7000],
+  [0,       1000, 1200],
+  [800,     0,       0],
+  [600,     400,  1400],
 ];
 
 const FILES: (ImageSource|null)[][] = [
@@ -33,8 +34,8 @@ const FILES: (ImageSource|null)[][] = [
 const COLS = DELAYS.length;
 
 // Total time until the whole splash fades out
-const LAST_START = 8000;
-const DISMISS_AFTER = LAST_START + FADE_DURATION + 500; // ≈ 3360 ms
+const LAST_START = 1400;
+const DISMISS_AFTER = LAST_START + FADE_DURATION + 500; // 2200 ms
 
 interface SplashCellProps {
   delay: number;
@@ -146,7 +147,7 @@ export function SplashAnimation({ onFinished }: SplashAnimationProps) {
   const bgColor = colorScheme == "dark" ? "#1e1b16" : colorScheme == "light" ? "#fff5e0" : "transparent";
 
   // A member who is already signed in has seen this; what they are looking at
-  // is the app taking eight seconds to let them back in — and on Android, that
+  // is the app taking its time to let them back in — and on Android, that
   // is exactly what a cold start after the OS reclaimed the app looks like.
   // The web build has always skipped it for them; the phone now does too.
   if (uid) return null;

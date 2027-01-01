@@ -18,8 +18,12 @@ export default function EmotionPicker({ value, onSelect, disabled }: EmotionPick
           <Pressable
             key={emotion.rate}
             onPress={() => !disabled && onSelect(emotion.rate)}
+            accessibilityRole="button"
+            accessibilityLabel={emotion.label}
             style={{
-              alignItems: "center",
+              // Shrinks on a narrow card, so the five faces always fit.
+              flexShrink: 1,
+              width: 62,
               padding: Spacing.xs,
               borderRadius: BorderRadius.sm,
               borderWidth: 2,
@@ -27,14 +31,9 @@ export default function EmotionPicker({ value, onSelect, disabled }: EmotionPick
               opacity: disabled ? 0.5 : 1,
             }}
           >
-            <View style={{ alignItems: "center", gap: 2 }}>
-              <Image
-                source={emotion.image}
-                style={{
-                  width: 50,
-                  height: 50,
-                }}
-              />
+            {/* The box keeps the face square; the image alone would take its file's own height on web. */}
+            <View style={{ width: "100%", aspectRatio: 1 }}>
+              <Image source={emotion.image} style={{ width: "100%", height: "100%" }} />
             </View>
           </Pressable>
         );

@@ -24,18 +24,23 @@ const InfoLayer = () => {
   const { dialogs, snacks, loading } = useSelector(
     (state: RootState) => state.info,
   );
+  const uid = useSelector((state: RootState) => state.user.uid);
   const [showPatreon, setShowPatreon] = useState(false);
   const dialog = dialogs?.[0];
   const { promiseInProgress } = usePromiseTracker({ area: "dialog" });
   const dispatch = useDispatch();
 
+  // Asking for support is for people who already use the app: only someone
+  // signed in when it starts can get it, never a first-time visitor.
   useEffect(() => {
+    if (!uid) return;
     const timer = setTimeout(() => {
       if (Math.random() < 1 / 30) {
         setShowPatreon(true);
       }
     }, 1500);
     return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function cancelDialog() {
     if (dialog?.onCancel) {
