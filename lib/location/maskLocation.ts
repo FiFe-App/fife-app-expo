@@ -1,8 +1,9 @@
 /**
- * The home place of a profile is never stored exactly: it is moved to the centre of a ~500 m
- * grid cell. The server does this to every write (public.mask_location, in
- * supabase/migrations/20261215120000_mask_profile_location.sql); the app does the same before
- * sending, so the exact point does not even leave the phone. Keep the two formulas the same.
+ * The home place of a profile and the place of a request are never stored exactly: they are
+ * moved to the centre of a ~500 m grid cell. The server does this to every write
+ * (public.mask_location, in supabase/migrations/20261215120000_mask_profile_location.sql); the
+ * app does the same before sending, so the exact point does not even leave the phone. Keep the
+ * two formulas the same.
  */
 export const MASK_CELL_METERS = 500;
 const METERS_PER_DEGREE_LATITUDE = 111320;

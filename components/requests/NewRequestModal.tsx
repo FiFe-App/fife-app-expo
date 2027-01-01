@@ -9,6 +9,7 @@ import { BorderRadius } from "@/constants/borderRadius";
 import { Spacing } from "@/constants/spacing";
 import { useComposerBack } from "@/hooks/useComposerBack";
 import { countBucket, trackEvent } from "@/lib/analytics";
+import { maskLocation } from "@/lib/location/maskLocation";
 import { uploadRequestImages } from "@/lib/requests/requestImages";
 import {
   REQUEST_LIMITS,
@@ -195,6 +196,8 @@ const NewRequestForm = ({
     if (!uid || !canSubmit) return;
     setSaving(true);
     try {
+      // Only the area is sent, never the exact point: every signed-in user can read a request.
+      const place = circle ? maskLocation(circle.location) : null;
       // The row is written by the create-request function: it makes the embedding (when the
       // user's AI setting allows) that only the server may write.
       const { data: created, error } = await invokeFunction<{ id: number }>("create-request", {
@@ -204,9 +207,7 @@ const NewRequestForm = ({
           tags,
           // The chosen circle alone, never the GPS fallback that centres the map preview:
           // "Bárhol" has to stay without a place.
-          location: circle
-            ? `POINT(${circle.location.longitude} ${circle.location.latitude})`
-            : null,
+          location: place ? `POINT(${place.longitude} ${place.latitude})` : null,
         },
       });
 
@@ -388,6 +389,11 @@ const NewRequestForm = ({
             <View style={{ gap: Spacing.sm }}>
               <ThemedText type="bold">Hol kell a segítség?</ThemedText>
               <LocationPicker value={circle} onChange={setCircle} testID="request-location" />
+              {!!circle && (
+                <HelperText type="info" visible style={{ paddingLeft: 0 }}>
+                  A többiek csak a környéket látják, kb. 500 méteres pontossággal.
+                </HelperText>
+              )}
             </View>
           </View>
         </List.Accordion>
