@@ -1,4 +1,5 @@
 import { ThemedText } from "@/components/ThemedText";
+import { useKeyboardHeight } from "@/components/KeyboardAwareModal";
 import {
   AI_ENHANCE_DESCRIPTION,
   AI_ENHANCE_LABEL,
@@ -33,6 +34,7 @@ import {theme as expTheme} from "@/assets/theme";
 
 export default function BeallitasokTab() {
   const theme = useAppTheme();
+  const keyboardHeight = useKeyboardHeight();
   const dispatch = useDispatch();
   const { userData }: UserState = useSelector(
     (state: RootState) => state.user,
@@ -199,7 +201,12 @@ export default function BeallitasokTab() {
         </Button>
       </View>
       <Portal>
-        <Dialog visible={showDeleteDialog} onDismiss={() => setShowDeleteDialog(false)}>
+        {/* Centred in the whole screen: the margin lifts it clear of the keyboard. */}
+        <Dialog
+          visible={showDeleteDialog}
+          onDismiss={() => setShowDeleteDialog(false)}
+          style={keyboardHeight > 0 && { marginBottom: keyboardHeight }}
+        >
           <Dialog.Title>Profil végleges törlése</Dialog.Title>
           <Dialog.Content>
             <ThemedText>

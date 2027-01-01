@@ -12,8 +12,9 @@ import { supabase } from "@/lib/supabase/supabase";
 import { RootState } from "@/redux/store";
 import { UserState } from "@/redux/store.type";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
-import { KeyboardAwareModal } from "@/components/KeyboardAwareModal";
+import { View, useWindowDimensions } from "react-native";
+import { ModalScrollView } from "@/components/ModalScrollView";
+import { KeyboardAwareModal, useKeyboardHeight } from "@/components/KeyboardAwareModal";
 import { Button, Surface, TextInput } from "react-native-paper";
 import { Dropdown } from "react-native-paper-dropdown";
 import { useSelector } from "react-redux";
@@ -38,6 +39,8 @@ const AddHelpContactDialog = ({ show, setShow }: AddHelpContactDialogProps) => {
     (state: RootState) => state.user,
   );
   const theme = useAppTheme();
+  const keyboardHeight = useKeyboardHeight();
+  const { height: windowHeight } = useWindowDimensions();
   const [title, setTitle] = useState("");
   const [type, setType] = useState<Enums<"contact_type"> | "">("");
   const [data, setData] = useState("");
@@ -89,6 +92,8 @@ const AddHelpContactDialog = ({ show, setShow }: AddHelpContactDialogProps) => {
           style={{
             padding: Spacing.xl,
             margin: Spacing.xxxl,
+            // Bounded, so a description that grows scrolls instead of running under the keyboard.
+            maxHeight: (windowHeight - keyboardHeight) * 0.8,
           }}
         >
           {submitted ? (
@@ -104,7 +109,7 @@ const AddHelpContactDialog = ({ show, setShow }: AddHelpContactDialogProps) => {
               </Button>
             </View>
           ) : (
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ModalScrollView>
               <ThemedText type="subtitle" style={{ marginBottom: Spacing.sm }}>
                 Ismersz egy segélyvonalat?
               </ThemedText>
@@ -192,7 +197,7 @@ const AddHelpContactDialog = ({ show, setShow }: AddHelpContactDialogProps) => {
                   </Button>
                 </View>
               </View>
-            </ScrollView>
+            </ModalScrollView>
           )}
         </ThemedView>
     </KeyboardAwareModal>
