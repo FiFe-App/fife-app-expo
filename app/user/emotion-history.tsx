@@ -11,7 +11,7 @@ import { useCallback, useState } from "react";
 import { Platform, View, Image } from "react-native";
 import { emotionAvailable } from "@/constants/emotionTiming";
 import { Calendar } from "react-native-calendars";
-import { Button, Divider, Icon, IconButton, Surface, TextInput, TouchableRipple } from "react-native-paper";
+import { Divider, Icon, IconButton, Surface, TextInput, TouchableRipple } from "react-native-paper";
 import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
@@ -72,25 +72,6 @@ export default function EmotionHistoryScreen() {
     return acc;
   }, {});
 
-  // A day with unsaved text gets an outline, so the draft can be found again.
-  for (const date of Object.keys(drafts)) {
-    const draftBorderWidth = 1;
-    markedDates[date] = {
-      customStyles: {
-        container: {
-          backgroundColor: markedDates[date]?.customStyles.container.backgroundColor ?? "transparent",
-          borderWidth: draftBorderWidth,
-          borderColor: theme.colors.outline,
-          borderRadius: 20,
-        },
-        text: {
-          color: markedDates[date]?.customStyles.text.color ?? theme.colors.onSurface,
-          marginTop: DAY_TEXT_MARGIN_TOP - draftBorderWidth,
-        },
-      },
-    };
-  }
-
   if (selectedDate) {
     const hasLog = logs.some((l) => l.log_date === selectedDate);
     const selectedBorderWidth = 2;
@@ -121,12 +102,12 @@ export default function EmotionHistoryScreen() {
     if (!selectedDate) return;
     // Emptying the draft removes it; that must not close the editor.
     setEditMode(true);
+    // Typed back to what is saved: nothing unsaved is left to keep.
+    if (selectedLog && rate === selectedLog.rate && note === (selectedLog.note ?? "")) {
+      clearDraft(selectedDate);
+      return;
+    }
     setDraft(selectedDate, { rate, note });
-  };
-
-  const handleDiscardDraft = () => {
-    if (selectedDate) clearDraft(selectedDate);
-    setEditMode(false);
   };
 
   const handleDayPress = (day: { dateString: string }) => {
@@ -169,7 +150,12 @@ export default function EmotionHistoryScreen() {
               <View>
                 <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.sm }}>
                   <ThemedText variant="titleSmall" type="bold">{new Date(selectedDate).toLocaleDateString("hu-HU")}</ThemedText>
-                  <IconButton icon="check" onPress={handleSaveEdit} />
+                  <IconButton
+                    icon="check"
+                    accessibilityLabel="Mentés"
+                    disabled={editRate === null}
+                    onPress={handleSaveEdit}
+                  />
                 </View>
                 <EmotionPicker value={editRate} onSelect={(rate) => changeDraft(rate, editNote)} />
                 <View style={{ marginTop: Spacing.sm }}>
@@ -180,25 +166,21 @@ export default function EmotionHistoryScreen() {
                     multiline
                   />
                 </View>
-                {draft && (
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                    <ThemedText variant="labelMedium">Piszkozatként elmentve</ThemedText>
-                    <Button onPress={handleDiscardDraft}>Piszkozat elvetése</Button>
-                  </View>
-                )}
               </View>
             ) : selectedLog ? (
               <View>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                  <ThemedText variant="labelLarge">{new Date(selectedDate).toLocaleDateString("hu-HU")}</ThemedText>
-                  <IconButton icon="pencil" onPress={() => setEditMode(true)} />
-                </View>
-                <Divider style={{ marginVertical: Spacing.sm }} />
                 <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.md }}>
                   <Image
                     source={emotionByRate(selectedLog.rate)?.image}
                     style={{ width: 48, height: 48 }}
                   />
+                  <View style={{ flex: 1 }}>
+                    <ThemedText variant="headlineSmall">
+                      {makeFirstLetterBig(new Date(selectedDate).toLocaleDateString("hu-HU", { weekday: "long" }))}
+                    </ThemedText>
+                    <ThemedText variant="labelMedium">{new Date(selectedDate).toLocaleDateString("hu-HU")}</ThemedText>
+                  </View>
+                  <IconButton icon="pencil" onPress={() => setEditMode(true)} />
                 </View>
                 {selectedLog.note ? (
                   <ThemedText style={{ marginTop: Spacing.sm }}>{selectedLog.note}</ThemedText>
@@ -223,3 +205,7 @@ export default function EmotionHistoryScreen() {
     </ThemedView>
   );
 }
+
+const makeFirstLetterBig = (str: string) => {
+  return String(str[0]).toUpperCase() + String(str.slice(1));
+};

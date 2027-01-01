@@ -62,7 +62,7 @@ describe("the journal draft", () => {
     expect(draftsOf(store)).toEqual({});
   });
 
-  it("opens in the calendar's editor with the text, and can be discarded", async () => {
+  it("opens in the calendar's editor with the text, silently, and goes when typed back", async () => {
     const store = storeForUser();
     const today = getTodayDateString();
     store.dispatch(upsertLog({ log_date: today, rate: 2, note: "mentett" }));
@@ -71,9 +71,11 @@ describe("the journal draft", () => {
     await renderWithProviders(<EmotionHistoryScreen />, { store });
     expect(screen.getByDisplayValue("mentett és több")).toBeTruthy();
 
-    await fireEvent.press(screen.getByText("Piszkozat elvetése"));
-    expect(screen.queryByDisplayValue("mentett és több")).toBeNull();
-    expect(screen.getByText("mentett")).toBeTruthy();
+    expect(screen.queryByText(/piszkozat/i)).toBeNull();
+
+    await fireEvent.changeText(screen.getByDisplayValue("mentett és több"), "mentett");
+    expect(draftsOf(store)).toEqual({});
+    expect(screen.getByDisplayValue("mentett")).toBeTruthy();
   });
 
   it("keeps the editor open when the text is emptied", async () => {
@@ -87,6 +89,20 @@ describe("the journal draft", () => {
 
     expect(draftsOf(store)).toEqual({});
     expect(screen.queryByText("Ezen a napon nincs bejegyzés.")).toBeNull();
+  });
+
+  it("cannot be saved until an emotion is picked", async () => {
+    const store = storeForUser();
+    const log_date = getTodayDateString();
+    store.dispatch(setEmotionDraft({ log_date, draft: { rate: null, note: "a" } }));
+
+    await renderWithProviders(<EmotionHistoryScreen />, { store });
+    expect(screen.getByLabelText("Mentés")).toBeDisabled();
+
+    await act(async () => {
+      store.dispatch(setEmotionDraft({ log_date, draft: { rate: 2, note: "a" } }));
+    });
+    expect(screen.getByLabelText("Mentés")).toBeEnabled();
   });
 
   it("works on state persisted before drafts existed, and is cleared on logout", () => {

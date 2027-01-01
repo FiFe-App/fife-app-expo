@@ -19,7 +19,7 @@ describe("RequestComposerPrompt", () => {
     expect(store.getState().requests.composer).toEqual({ open: true, initialTitle: "" });
   });
 
-  it("shows the unsent request it would open", async () => {
+  it("says nothing about an unsent request", async () => {
     const store = createTestStore();
     store.dispatch(login("me-uid"));
     store.dispatch(
@@ -27,8 +27,8 @@ describe("RequestComposerPrompt", () => {
     );
     await renderWithProviders(<RequestComposerPrompt />, { store });
 
-    expect(screen.getByText("Piszkozat: Fűnyírót kölcsönkérnék")).toBeTruthy();
-    expect(screen.getByLabelText("Félbehagyott kérés folytatása")).toBeTruthy();
+    expect(screen.getByText("Kell valamiben segítség?")).toBeTruthy();
+    expect(screen.queryByText(/Fűnyírót/)).toBeNull();
   });
 
   it("is not shown to a signed-out visitor", async () => {
