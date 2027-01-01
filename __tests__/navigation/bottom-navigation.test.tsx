@@ -15,13 +15,6 @@ import { createTestStore, renderWithProviders } from "@/test-utils/renderWithPro
 
 jest.mock("expo-router", () => require("@/test-utils/mocks/expo-router"));
 
-// `Measure` only renders its child (the tutorial overlay it belongs to is
-// dormant), but importing it drags in Reanimated, which needs a native
-// Worklets runtime a unit test doesn't have.
-jest.mock("@/components/tutorial/Measure", () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 const signedInStore = () => {
   const store = createTestStore();

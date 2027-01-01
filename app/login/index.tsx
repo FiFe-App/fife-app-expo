@@ -16,8 +16,8 @@ import { supabase } from "@/lib/supabase/supabase";
 import { User } from "@supabase/auth-js";
 import { Link, Redirect, useLocalSearchParams, useNavigation } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { TextInput } from "react-native-paper";
 import { Spacing } from "@/constants/spacing";
 import { useDispatch, useSelector } from "react-redux";
@@ -33,13 +33,11 @@ export default function Index() {
   const dispatch = useDispatch();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const passwordRef = useRef<any>(null);
-  const scrollViewRef = useRef<ScrollView>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  const [focusedField, setFocusedField] = useState<"email" | "password" | null>(null);
   const { "#": hash, [REDIRECT_PARAM]: redirectedFrom } = useLocalSearchParams<{
     "#": string;
     [REDIRECT_PARAM]?: string;
@@ -123,16 +121,8 @@ export default function Index() {
 
   return (
     <ThemedView style={{ flex: 1 }} type="default">
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 56 : 0}
-        enabled
-      >
-        <ScrollView
-          ref={scrollViewRef}
+        <KeyboardScrollView
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: Spacing.xxxl }}
-          keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
@@ -159,11 +149,6 @@ export default function Index() {
               autoCorrect={false}
               returnKeyType="next"
               submitBehavior="submit"
-              onFocus={() => {
-                setFocusedField("email");
-                scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-              }}
-              onBlur={() => setFocusedField((value) => (value === "email" ? null : value))}
               onSubmitEditing={() => passwordRef.current?.focus()}
             />
             <TextInput
@@ -176,11 +161,6 @@ export default function Index() {
               autoComplete="current-password"
               textContentType="password"
               returnKeyType="go"
-              onFocus={() => {
-                setFocusedField("password");
-                scrollViewRef.current?.scrollTo({ y: 120, animated: true });
-              }}
-              onBlur={() => setFocusedField((value) => (value === "password" ? null : value))}
               onSubmitEditing={() => email && password && signInWithEmail()}
               right={
                 <TextInput.Icon
@@ -208,8 +188,7 @@ export default function Index() {
               </Link>
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
     </ThemedView>
   );
 }

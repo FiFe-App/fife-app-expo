@@ -9,7 +9,8 @@ import typeToIcon from "@/lib/functions/typeToIcon";
 import { addSnack } from "@/redux/reducers/infoReducer";
 import * as Clipboard from "expo-clipboard";
 import React, { useMemo, useState } from "react";
-import { Linking, ScrollView, View } from "react-native";
+import { Linking, View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import {
   ActivityIndicator,
   FAB,
@@ -53,7 +54,7 @@ export default function GetHelp() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + MODE_SWITCH_CLEARANCE }}>
+      <KeyboardScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.md + MODE_SWITCH_CLEARANCE }}>
         <Surface
           style={{ borderRadius: BorderRadius.lg, overflow: "hidden" }}
           elevation={1}
@@ -237,7 +238,7 @@ export default function GetHelp() {
             </Surface>
           )}
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
 
       <FAB
         icon="plus"

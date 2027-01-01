@@ -27,7 +27,8 @@ import * as ExpoImagePicker from "expo-image-picker";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View, Platform } from "react-native";
-import { KeyboardAvoidingView, KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { Button, IconButton, Surface } from "react-native-paper";
 import { Tabs, TabScreen, TabsProvider } from "react-native-paper-tabs";
 import { useDispatch, useSelector } from "react-redux";
@@ -373,7 +374,7 @@ export default function Index() {
             >
               <Tabs style={{}}>
                 <TabScreen label="Adatok">
-                  <KeyboardAwareScrollView
+                  <KeyboardScrollView
                     style={{ flex: 1 }}
                     contentContainerStyle={{ padding: Spacing.sm }}
                     keyboardShouldPersistTaps="handled"
@@ -431,24 +432,24 @@ export default function Index() {
                       setLocationMenuVisible={setLocationMenuVisible}
                       contactEditRef={contactEditRef}
                     />
-                  </KeyboardAwareScrollView>
+                  </KeyboardScrollView>
                 </TabScreen>
 
                 <TabScreen label="Bizniszeim">
-                  <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
+                  <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
                     <MyBuzinesses
                       buzinesses={buzinesses}
                       loading={buzinessesLoading}
                       myProfile
                       name={profile.full_name ?? undefined}
                     />
-                  </KeyboardAwareScrollView>
+                  </KeyboardScrollView>
                 </TabScreen>
                 <TabScreen label="Beállítások">
-                  <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
+                  <KeyboardScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: Spacing.sm }}>
                     <BeallitasokTab />
                     <VersionFooter />
-                  </KeyboardAwareScrollView>
+                  </KeyboardScrollView>
                 </TabScreen>
               </Tabs>
             </TabsProvider>
