@@ -8,8 +8,8 @@ import {
   describeAuthRedirectError,
   getAuthRedirectTokens,
 } from "@/lib/auth/authRedirectParams";
-import { ScrollView, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { View } from "react-native";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { TextInput, Text, Card } from "react-native-paper";
 import { Link } from "expo-router";
 import { theme } from "@/assets/theme";
@@ -101,13 +101,8 @@ export default function PasswordResetScreen() {
 
   return (
     <ThemedView style={{ flex: 1 }}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-      >
-        <ScrollView
+        <KeyboardScrollView
           contentContainerStyle={{ padding: Spacing.lg, flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
         >
           <View
             style={{
@@ -212,8 +207,7 @@ export default function PasswordResetScreen() {
               />
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardScrollView>
     </ThemedView>
   );
 }

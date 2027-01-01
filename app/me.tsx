@@ -7,7 +7,7 @@ import ToDoList from "@/components/ToDoList";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { RootState } from "@/redux/store";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Card, Icon, Surface, TouchableRipple } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 import { ThemedText } from "@/components/ThemedText";
@@ -15,7 +15,7 @@ import { emotionAvailable } from "@/constants/emotionTiming";
 import { clearOptions, setInAppMessageVisible, setOptions } from "@/redux/reducers/infoReducer";
 import { Link, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { useKeyboardScrollIntoView } from "@/hooks/useKeyboardScrollIntoView";
+import { KeyboardScrollView } from "@/components/KeyboardScrollView";
 import { useAppTheme } from "@/assets/theme";
 import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 
@@ -27,7 +27,6 @@ export default function MeScreen() {
   const savedCount = useSelector((state: RootState) => state.user.savedBuzinesses?.length ?? 0);
   const dispatch = useDispatch();
   const theme = useAppTheme();
-  const { scrollRef, keyboardHeight, handleScroll, registerFocusedInput } = useKeyboardScrollIntoView();
   const openIcon = useSelector((state: RootState) => state.info.inAppMessageOpenIcon) ?? DEFAULT_OPEN_ICON;
 
   useFocusEffect(
@@ -50,19 +49,14 @@ export default function MeScreen() {
   if (!uid) return null;
   return (
     <ThemedView style={{ flex: 1 }} type="default">
-      <ScrollView
-        ref={scrollRef}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: keyboardHeight + MODE_SWITCH_CLEARANCE }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
+      <KeyboardScrollView
+        contentContainerStyle={{ gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: MODE_SWITCH_CLEARANCE }}
       >
         <Mantra />
         <View style={{ gap: Spacing.sm }}>
           <NotificationPrompts />
-          {emotionAvailable && <EmotionCheckCard onNoteFocus={registerFocusedInput} />}
-          <ToDoList onInputFocus={registerFocusedInput} />
+          {emotionAvailable && <EmotionCheckCard />}
+          <ToDoList />
           {/* A Mi page, linked from home because people keep coming back to it. */}
           <Link asChild href="/user/saved-buzinesses">
             <TouchableRipple accessibilityRole="link" style={{ borderRadius: BorderRadius.lg }}>
@@ -113,7 +107,7 @@ export default function MeScreen() {
             </Card>
           </View>}
         </View>
-      </ScrollView>
+      </KeyboardScrollView>
     </ThemedView>
   );
 }

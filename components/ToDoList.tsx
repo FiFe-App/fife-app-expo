@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Stitch from "@/components/Stitch";
 import { View } from "react-native";
 import { Icon, IconButton, Portal, Surface, Text, TextInput, TouchableRipple } from "react-native-paper";
@@ -15,15 +15,7 @@ import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
 import { ThemedText } from "./ThemedText";
 
-interface ToDoListProps {
-  // Called with the input's container ref when it's focused, so a parent
-  // ScrollView can scroll it above the keyboard. Needed on edge-to-edge
-  // Android, where the window does not resize and a KeyboardAvoidingView
-  // alone cannot reveal an input inside scroll content.
-  onInputFocus?: (containerRef: React.RefObject<View | null>) => void;
-}
-
-export default function ToDoList({ onInputFocus }: ToDoListProps) {
+export default function ToDoList() {
   const dispatch = useDispatch();
   const tasks = useSelector((state: RootState) => state.user.tasks) ?? [];
   useExpireTaskReminders();
@@ -46,7 +38,6 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
         onToggle={handleToggle}
         onAdd={(task) => dispatch(addTask(task))}
         onOpen={setSelectedId}
-        onInputFocus={onInputFocus}
       />
       <Portal>
         <TaskModal
@@ -63,7 +54,7 @@ export default function ToDoList({ onInputFocus }: ToDoListProps) {
   );
 }
 
-interface ToDoListViewProps extends ToDoListProps {
+interface ToDoListViewProps {
   tasks: TaskItem[];
   onToggle: (task: TaskItem) => void;
   onAdd: (task: TaskItem) => void;
@@ -76,7 +67,7 @@ interface ToDoListViewProps extends ToDoListProps {
  * and reports ticks and new tasks. The landing page drives it with local state
  * as a live demo.
  */
-export function ToDoListView({ tasks, onToggle, onAdd, onOpen, onInputFocus }: ToDoListViewProps) {
+export function ToDoListView({ tasks, onToggle, onAdd, onOpen }: ToDoListViewProps) {
   const theme = useAppTheme();
   // Tasks already checked at mount stay hidden; ones checked during this
   // session stay in place.
@@ -84,7 +75,6 @@ export function ToDoListView({ tasks, onToggle, onAdd, onOpen, onInputFocus }: T
     tasks.filter((task) => task.checked).map((task) => task.id),
   );
   const [newTitle, setNewTitle] = useState("");
-  const inputContainerRef = useRef<View>(null);
 
   const visibleTasks = tasks.filter((task) => !hiddenIds.includes(task.id));
 
@@ -120,7 +110,7 @@ export function ToDoListView({ tasks, onToggle, onAdd, onOpen, onInputFocus }: T
         elevation={0}
       >
         {/* Above the tasks, so a long list never pushes it out of reach. */}
-        <View ref={inputContainerRef}>
+        <View>
           <TextInput
             mode="flat"
             dense
@@ -128,7 +118,6 @@ export function ToDoListView({ tasks, onToggle, onAdd, onOpen, onInputFocus }: T
             value={newTitle}
             onChangeText={setNewTitle}
             onSubmitEditing={handleAdd}
-            onFocus={() => onInputFocus?.(inputContainerRef)}
             returnKeyType="done"
             submitBehavior="submit"
             style={{

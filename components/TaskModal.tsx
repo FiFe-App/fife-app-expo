@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Linking, ScrollView, View, useWindowDimensions } from "react-native";
+import { Linking, View, useWindowDimensions } from "react-native";
+import { ModalScrollView } from "@/components/ModalScrollView";
 import {
   Chip,
   Icon,
@@ -197,7 +198,7 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
       contentContainerStyle={modalContainerStyle}
     >
       <ModalCard style={{ maxHeight: (windowHeight - keyboardHeight) * 0.9 }}>
-        <ScrollView keyboardShouldPersistTaps="handled">
+        <ModalScrollView>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
             {editingTitle ? (
               <TextInput
@@ -392,7 +393,7 @@ export default function TaskModal({ taskId, onDismiss, onAskForHelp }: TaskModal
               </View>
             )}
           </View>
-        </ScrollView>
+        </ModalScrollView>
       </ModalCard>
     </KeyboardAwareModal>
   );
