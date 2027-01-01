@@ -9,7 +9,6 @@ import { addTask, setTaskReminder, toggleTask } from "@/redux/reducers/userReduc
 import { cancelTaskReminder } from "@/lib/notifications/scheduleTaskReminder";
 import { useExpireTaskReminders } from "@/hooks/useExpireTaskReminders";
 import TaskModal from "./TaskModal";
-import LustaSearchSheet from "./LustaSearchSheet";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppTheme } from "@/assets/theme";
@@ -20,7 +19,6 @@ export default function ToDoList() {
   const tasks = useSelector((state: RootState) => state.user.tasks) ?? [];
   useExpireTaskReminders();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [helpSearchOpen, setHelpSearchOpen] = useState(false);
 
   const handleToggle = (task: TaskItem) => {
     dispatch(toggleTask(task.id));
@@ -43,12 +41,7 @@ export default function ToDoList() {
         <TaskModal
           taskId={selectedId}
           onDismiss={() => setSelectedId(null)}
-          onAskForHelp={() => {
-            setSelectedId(null);
-            setHelpSearchOpen(true);
-          }}
         />
-        <LustaSearchSheet visible={helpSearchOpen} onDismiss={() => setHelpSearchOpen(false)} />
       </Portal>
     </>
   );

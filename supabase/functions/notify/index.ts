@@ -199,6 +199,24 @@ async function sendEmailNotificationSafe(email: string, subject: string, html: s
   }
 }
 
+/**
+ * Whether either of two users has blocked the other. Someone who was blocked
+ * must not be able to reach the person who blocked them through a push or an
+ * email, whatever they do: message, comment on their biznisz or request, or
+ * recommend them.
+ */
+async function isBlockedEitherWay(
+  supabase: ReturnType<typeof createClient>,
+  a: string,
+  b: string,
+): Promise<boolean> {
+  const { count } = await supabase
+    .from("blocked_users")
+    .select("id", { count: "exact", head: true })
+    .or(`and(blocker_id.eq.${a},blocked_id.eq.${b}),and(blocker_id.eq.${b},blocked_id.eq.${a})`);
+  return !!count && count > 0;
+}
+
 async function getNotificationPrefs(supabase: ReturnType<typeof createClient>, userId: string) {
   const { data } = await supabase.rpc("get_notification_prefs_for", { user_id: userId });
   console.log(data);
@@ -250,7 +268,7 @@ const GROUP_CHAT_NOTIFY_WINDOW_MS = 10 * 60 * 1000;
 
 async function notifyGroupChatMembers(
   supabase: ReturnType<typeof createClient>,
-  record: { id: number; group_id: string; author: string; text: string; created_at: string },
+  record: { id: number; group_id: string; author: string; text: string; created_at: string; gif?: string | null },
 ) {
   const [groupRes, authorRes, membersRes] = await Promise.all([
     supabase.from("group_chats").select("title").eq("id", record.group_id).maybeSingle(),
@@ -284,7 +302,7 @@ async function notifyGroupChatMembers(
     return;
   }
 
-  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "");
+  const preview = (record.text || "").slice(0, 100) || (record.gif ? "GIF-et küldött" : "Új üzenet");
   const message = `${senderName}: ${preview}`;
   await Promise.all(
     members.map((m) =>
@@ -539,6 +557,9 @@ async function notifyAdminOfReport(supabase: ReturnType<typeof createClient>, re
       ["Ok", record.reason],
       ["Leírás", record.description],
       ["Tartalom", record.target_excerpt],
+      // Set ADMIN_PANEL_URL (e.g. https://admin.example) to get a link to the
+      // moderation page, where the report can be acted on.
+      ["Moderálás", Deno.env.get("ADMIN_PANEL_URL") || null],
     ],
     { url: record.reported_profile_id ? `/user/${record.reported_profile_id}` : "/" },
   );
@@ -634,7 +655,7 @@ Deno.serve(async (req) => {
       ]);
       const authorName = authorRes.data?.full_name || "Valaki";
       const buziness = buzinessRes.data;
-      if (buziness && buziness.author !== record.author) {
+      if (buziness && buziness.author !== record.author && !(await isBlockedEitherWay(supabase, buziness.author, record.author))) {
         const buzinessTitle = buziness.title?.split(" $ ")[0] || "bizniszedet";
         const message = `${authorName} ajánlja a ${buzinessTitle} bizniszedet!`;
         await sendNotification(supabase, buziness.author, message, {
@@ -651,7 +672,11 @@ Deno.serve(async (req) => {
         .eq("id", record.author)
         .maybeSingle();
       const authorName = authorRes.data?.full_name || "Valaki";
-      if (record.profile_id && record.profile_id !== record.author) {
+      if (
+        record.profile_id &&
+        record.profile_id !== record.author &&
+        !(await isBlockedEitherWay(supabase, record.profile_id, record.author))
+      ) {
         const message = `${authorName} megbízhatónak jelölt!`;
         await sendNotification(supabase, record.profile_id, message, {
           subject: `${authorName} megbízhatónak jelölt!`,
@@ -671,7 +696,7 @@ Deno.serve(async (req) => {
         ]);
         const authorName = authorRes.data?.full_name || "Valaki";
         const buziness = buzinessRes.data;
-        if (buziness && buziness.author !== record.author) {
+        if (buziness && buziness.author !== record.author && !(await isBlockedEitherWay(supabase, buziness.author, record.author))) {
           const buzinessTitle = buziness.title?.split(" $ ")[0] || "bizniszedhez";
           const message = `${authorName} kommentet írt a ${buzinessTitle} bizniszedhez!`;
           await sendNotification(supabase, buziness.author, message, {
@@ -690,7 +715,7 @@ Deno.serve(async (req) => {
         ]);
         const authorName = authorRes.data?.full_name || "Valaki";
         const request = requestRes.data;
-        if (request && request.author !== record.author) {
+        if (request && request.author !== record.author && !(await isBlockedEitherWay(supabase, request.author, record.author))) {
           await sendNotification(
             supabase,
             request.author,

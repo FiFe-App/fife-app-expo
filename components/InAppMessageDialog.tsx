@@ -14,6 +14,7 @@ import { Tables } from "@/database.types";
 import { supabase } from "@/lib/supabase/supabase";
 import { setInAppMessageOpenIcon, setInAppMessageVisible } from "@/redux/reducers/infoReducer";
 import { RootState } from "@/redux/store";
+import { isSafeTarget } from "@/lib/links/safeTarget";
 
 type InAppMessageRow = Tables<"in_app_messages">;
 
@@ -27,6 +28,7 @@ const SEEN_KEY = "inAppMessage:lastSeenId";
 /** In-app paths go through the router; everything else (https, mailto, tel) to the OS. */
 function openTarget(url: string) {
   const target = url.trim();
+  if (!isSafeTarget(target)) return;
   if (target.startsWith("/")) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     router.push(target as any);

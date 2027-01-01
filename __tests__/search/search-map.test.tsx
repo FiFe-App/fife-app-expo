@@ -14,10 +14,6 @@ jest.mock("@/lib/supabase/supabase", () => require("@/test-utils/mocks/supabase"
 jest.mock("@/hooks/useNotificationPrefs", () => ({
   useNotificationPrefs: () => ({ prefs: { aiEnhance: false }, setPref: jest.fn(), hydrated: true }),
 }));
-jest.mock("@/components/tutorial/Measure", () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 jest.mock("@/components/mapView/mapView", () => {
   const { Pressable } = require("react-native");
   return {

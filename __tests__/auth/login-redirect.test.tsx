@@ -43,6 +43,9 @@ describe("sanitizeRedirectTarget", () => {
     expect(sanitizeRedirectTarget("javascript:alert(1)")).toBeNull();
     expect(sanitizeRedirectTarget("com.fife.app://home")).toBeNull();
     expect(sanitizeRedirectTarget("chats")).toBeNull();
+    // Browsers strip tabs/newlines, turning these into "//evil.example".
+    expect(sanitizeRedirectTarget("/\t/evil.example")).toBeNull();
+    expect(sanitizeRedirectTarget("/\n/evil.example")).toBeNull();
     expect(sanitizeRedirectTarget(undefined)).toBeNull();
   });
 });

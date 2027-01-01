@@ -12,6 +12,7 @@ import { MODE_SWITCH_CLEARANCE } from "@/constants/layout";
 import { router } from "expo-router";
 import { ThemedView } from "../ThemedView";
 import { useAppTheme } from "@/assets/theme";
+import { BUZINESS_LIST_SELECT, toBuzinessListItem } from "@/lib/supabase/buzinessListQuery";
 
 interface SavedBuzinessesProps {
   uid: string;
@@ -36,19 +37,13 @@ const SavedBuzinesses = ({ uid }: SavedBuzinessesProps) => {
     setLoading(true);
     supabase
       .from("buziness")
-      .select("*, profiles ( full_name ), buzinessRecommendations ( count )")
+      .select(BUZINESS_LIST_SELECT)
       .in("id", savedBuzinesses)
       .order("created_at", { ascending: false })
       .then((res) => {
         if (res.data) {
           setBuzinesses(
-            res.data.map((b) => {
-              return {
-                ...b,
-                authorName: b.profiles?.full_name || "???",
-                recommendations: b.buzinessRecommendations[0].count,
-              };
-            })
+            res.data.map(toBuzinessListItem)
           );
         }
         setLoading(false);

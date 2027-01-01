@@ -126,7 +126,7 @@ describe("ToDoList", () => {
     const store = await setup();
     await fireEvent.press(screen.getByLabelText("Adóbevallás"));
 
-    await fireEvent.press(screen.getByText("Feladat törlése"));
+    await fireEvent.press(screen.getByLabelText("Feladat törlése"));
     expect(store.getState().user.tasks).toHaveLength(1);
 
     await fireEvent.press(screen.getByText("Törlés"));
@@ -170,50 +170,5 @@ describe("ToDoList", () => {
     } finally {
       jest.useRealTimers();
     }
-  });
-
-  describe("Ki segít? bridge", () => {
-    beforeEach(() => __resetRouter());
-
-    const openSheet = async () => {
-      const store = await setup();
-      await fireEvent.press(screen.getByLabelText("Adóbevallás"));
-      await fireEvent.press(screen.getByText("Ki segít a környéken?"));
-      return store;
-    };
-
-    it("opens the community search with an empty field, not the task's text", async () => {
-      await openSheet();
-
-      expect(screen.getByText("Ki segít ebben a környéken?")).toBeTruthy();
-      expect(screen.getByLabelText("Keresés a bizniszek között").props.value).toBe("");
-      expect(screen.queryByDisplayValue("Adóbevallás")).toBeNull();
-    });
-
-    it("searches bizniszek with what the user typed", async () => {
-      await openSheet();
-
-      await fireEvent.changeText(screen.getByLabelText("Keresés a bizniszek között"), "költöztetés");
-      await fireEvent.press(screen.getByText("Keresés"));
-
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: "/search",
-        params: { mode: "biznisz", q: "költöztetés" },
-      });
-      expect(screen.queryByText("Ki segít ebben a környéken?")).toBeNull();
-    });
-
-    it("searches fifék when that is picked", async () => {
-      await openSheet();
-
-      await fireEvent.press(screen.getByText("Fifék"));
-      await fireEvent.changeText(screen.getByLabelText("Keresés a fifék között"), "Marci");
-      await fireEvent.press(screen.getByText("Keresés"));
-
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: "/search",
-        params: { mode: "fife", q: "Marci" },
-      });
-    });
   });
 });

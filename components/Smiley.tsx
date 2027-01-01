@@ -1,13 +1,13 @@
 import { Image } from "expo-image";
 import { useRef } from "react";
-import { Animated, Platform, Pressable, View, ViewStyle } from "react-native";
+import { Animated, Platform, Pressable, View, ImageStyle } from "react-native";
 import { BorderRadius } from "@/constants/borderRadius";
 import { useAppMode } from "@/lib/mode/appMode";
 
 const enModSmiley = require("@/assets/smiley.gif");
 const miModSmiley = require("@/assets/gifs/community_logo.gif");
 
-const Smiley = ({ style }: { style?: ViewStyle }) => {
+const Smiley = ({ style }: { style?: ImageStyle }) => {
   const size = useRef(new Animated.Value(1)).current;
   const mode = "en";//useAppMode();
 

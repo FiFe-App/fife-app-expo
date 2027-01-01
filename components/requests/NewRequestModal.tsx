@@ -506,7 +506,8 @@ export const NewRequestModal = () => {
     const scroll = scrollRef.current;
     if (!scroll || !field) return;
     field.measureInWindow((_x, fieldY, _w, fieldHeight) => {
-      scroll.measureInWindow((_sx, sheetY, _sw, sheetHeight) => {
+      // The ScrollView ref is its host view at runtime, which can measure itself.
+      (scroll as unknown as View).measureInWindow((_sx, sheetY, _sw, sheetHeight) => {
         const margin = Spacing.md;
         const below = fieldY + fieldHeight + margin - (sheetY + sheetHeight);
         const above = sheetY - (fieldY - margin);

@@ -42,7 +42,6 @@ import globStyles from "@/constants/Styles";
 import { Spacing } from "@/constants/spacing";
 import { BorderRadius } from "@/constants/borderRadius";
 import { viewFunction } from "@/redux/reducers/tutorialReducer";
-import Measure from "@/components/tutorial/Measure";
 import SectionLabel from "@/components/buziness/SectionLabel";
 import { useAppTheme } from "@/assets/theme";
 import { ThemedText } from "../ThemedText";
@@ -353,14 +352,12 @@ export default function UserPage() {
             </ThemedView>
 
             {/* Businesses */}
-            <Measure name="user-biznisz-tabs">
-              <MyBuzinesses
-                buzinesses={buzinesses}
-                loading={buzinessesLoading}
-                myProfile={false}
-                name={data.full_name ?? undefined}
-              />
-            </Measure>
+            <MyBuzinesses
+              buzinesses={buzinesses}
+              loading={buzinessesLoading}
+              myProfile={false}
+              name={data.full_name ?? undefined}
+            />
           </ScrollView>
         )}
       </ThemedView>

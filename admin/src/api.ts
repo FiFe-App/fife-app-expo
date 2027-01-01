@@ -1,6 +1,9 @@
 import type {
   InAppMessage,
   InAppMessageInput,
+  ModerationAction,
+  Report,
+  ReportStatus,
   Newsletter,
   NewsletterAudience,
   NewsletterInput,
@@ -101,4 +104,22 @@ export async function createInAppMessage(input: InAppMessageInput): Promise<InAp
   if (!res.ok) throw new Error(await parseErrorBody(res));
   const data = await res.json();
   return data.message as InAppMessage;
+}
+
+export async function fetchReports(status: ReportStatus): Promise<{ reports: Report[]; openCount: number }> {
+  const res = await fetch(`/api/moderation?status=${status}`, { credentials: "same-origin" });
+  if (res.status === 401) throw new AuthError();
+  if (!res.ok) throw new Error(await parseErrorBody(res));
+  return (await res.json()) as { reports: Report[]; openCount: number };
+}
+
+export async function moderate(reportId: number, action: ModerationAction, note: string): Promise<void> {
+  const res = await fetch("/api/moderation", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ reportId, action, note }),
+  });
+  if (res.status === 401) throw new AuthError();
+  if (!res.ok) throw new Error(await parseErrorBody(res));
 }

@@ -31,10 +31,6 @@ jest.mock("@/components/mapView/mapView", () => {
     Circle: () => null,
   };
 });
-jest.mock("@/components/tutorial/Measure", () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
 jest.mock("@/components/mapView/FiFeMap", () => {
   const { View } = require("react-native");
   const FiFeMap = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;

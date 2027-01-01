@@ -36,11 +36,11 @@ import RedHatTextBold from "@/assets/fonts/RedHatText-Bold.ttf";
 import { MyAppbar } from "@/components/MyAppBar";
 import FakeSearchInput from "@/components/FakeSearchInput";
 import { RootState } from "@/redux/store";
+import { clearSignedInState } from "@/lib/auth/clearSignedInState";
 import { SearchMode } from "@/redux/store.type";
-import { setLocation, logout, setNotificationPrefs, setMessagingEnabled } from "@/redux/reducers/userReducer";
+import { setLocation, setNotificationPrefs, setMessagingEnabled } from "@/redux/reducers/userReducer";
 import { fetchMessagingEnabled } from "@/lib/chat/messagingContact";
-import { clearEmotionLogs } from "@/redux/reducers/emotionLogsReducer";
-import { clearChatReadState, clearDrafts, setUnreadCounts } from "@/redux/reducers/chatReducer";
+import { setUnreadCounts } from "@/redux/reducers/chatReducer";
 import { fetchUnreadCounts } from "@/lib/chat/fetchUnreadCounts";
 import { supabase } from "@/lib/supabase/supabase";
 import { registerForPushNotificationsAsync } from "@/lib/notifications/registerForPushNotifications";
@@ -136,26 +136,17 @@ function RootContent() {
     // login on this device), clear Redux so we don't show the wrong user.
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (uid && (!session || session.user.id !== uid)) {
-        dispatch(logout());
-        dispatch(clearEmotionLogs());
-        dispatch(clearDrafts());
-        dispatch(clearChatReadState());
+        clearSignedInState(dispatch);
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         // Refresh token expired or explicit sign-out — clear Redux to match
-        dispatch(logout());
-        dispatch(clearEmotionLogs());
-        dispatch(clearDrafts());
-        dispatch(clearChatReadState());
+        clearSignedInState(dispatch);
       } else if (uid && session && session.user.id !== uid) {
         // Session belongs to a different account than Redux thinks — resync
-        dispatch(logout());
-        dispatch(clearEmotionLogs());
-        dispatch(clearDrafts());
-        dispatch(clearChatReadState());
+        clearSignedInState(dispatch);
       }
     });
     return () => subscription.unsubscribe();

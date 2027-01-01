@@ -58,6 +58,11 @@ export const sanitizeRedirectTarget = (value: unknown): string | null => {
   if (typeof target !== "string") return null;
   if (!target.startsWith("/") || target.startsWith("//")) return null;
   if (target.includes(":") || target.includes("\\")) return null;
+  // Browsers drop tabs and newlines while parsing a URL, so "/\t/evil.example"
+  // would turn into the protocol-relative "//evil.example". No real in-app
+  // path holds whitespace or control characters.
+  // eslint-disable-next-line no-control-regex
+  if (/[\s\u0000-\u001f\u007f]/.test(target)) return null;
   return target;
 };
 
