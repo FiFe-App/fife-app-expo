@@ -246,7 +246,9 @@ async function deleteContent(supabase: SupabaseClient, report: ReportRow) {
 
   // A képek a sor nélkül csak elárvult fájlok lennének — de egy sikertelen
   // fájltörlés nem teszi meg nem történtté a tartalom eltávolítását.
-  const paths = imagePaths(report.target_type, row);
+  // Csak a szerző saját mappájából törlünk: az útvonalat a felhasználó írja a
+  // sorba, így más fájljára is mutathatna.
+  const paths = imagePaths(report.target_type, row).filter((path) => path.startsWith(`${row.author}/`));
   if (target.bucket && paths.length) {
     const { error: storageError } = await supabase.storage.from(target.bucket).remove(paths);
     if (storageError) console.error("moderation: image cleanup failed", storageError.message);
