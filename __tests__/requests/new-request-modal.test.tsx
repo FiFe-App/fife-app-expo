@@ -4,6 +4,8 @@ import { BackHandler } from "react-native";
 import { lightTheme } from "@/assets/theme";
 
 import NewRequestModal from "@/components/requests/NewRequestModal";
+import { maskLocation } from "@/lib/location/maskLocation";
+import { setRequestDraft } from "@/redux/reducers/appReducer";
 import { login } from "@/redux/reducers/userReducer";
 import {
   closeRequestComposer,
@@ -131,6 +133,35 @@ describe("NewRequestModal", () => {
     // The row is no longer inserted from the app.
     expect(supabase.from).not.toHaveBeenCalledWith("requests");
     expect(store.getState().requests.composer.open).toBe(false);
+  });
+
+  it("sends the area of the chosen place, not the exact point", async () => {
+    respondWithCreated(78);
+    const store = signedIn();
+    const exact = { latitude: 47.4979123, longitude: 19.0402351 };
+    store.dispatch(
+      setRequestDraft({
+        title: "Kertészt keresek",
+        description: "",
+        tags: [],
+        circle: { location: exact, radius: 1000 },
+        savedAt: "",
+      }),
+    );
+    store.dispatch(openRequestComposer());
+    await renderWithProviders(<NewRequestModal />, { store });
+
+    await fireEvent.press(await screen.findByTestId("request-submit"));
+
+    const masked = maskLocation(exact);
+    expect(masked).not.toEqual(exact);
+    await waitFor(() =>
+      expect(supabase.functions.invoke).toHaveBeenCalledWith("create-request", {
+        body: expect.objectContaining({
+          location: `POINT(${masked.longitude} ${masked.latitude})`,
+        }),
+      }),
+    );
   });
 
   it("starts from a clean form when it was only opened and closed", async () => {
