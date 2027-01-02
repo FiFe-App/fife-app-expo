@@ -138,14 +138,9 @@ const Hero = () => {
                 Letöltöm Androidra
               </Button>
             </Link>
-            <Link asChild href="/csatlakozom">
-              <Button mode="contained" big style={styles.pill}>
-                Regisztrálok weben
-              </Button>
-            </Link>
             <Link asChild href="/login">
               <Button mode="outlined" big style={styles.pill}>
-                Bejelentkezem weben
+                Webes felület
               </Button>
             </Link>
           </View>
