@@ -37,6 +37,9 @@ export function LandingComments() {
 
   const [comments, setComments] = useState<LandingComment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  // Whether the first page ever arrived; until then a retry starts from the top.
+  const [loaded, setLoaded] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [author, setAuthor] = useState("");
   const [text, setText] = useState("");
@@ -46,13 +49,15 @@ export function LandingComments() {
 
   const apply = useCallback((offset: number, data: LandingComment[] | null) => {
     setLoading(false);
+    setFailed(!data);
     if (!data) return;
+    setLoaded(true);
     setComments((old) => (offset === 0 ? data : [...old, ...data]));
     setHasMore(data.length === PAGE);
   }, []);
 
   const loadMore = () => {
-    const offset = comments.length;
+    const offset = loaded ? comments.length : 0;
     setLoading(true);
     fetchPage(offset).then((data) => apply(offset, data));
   };
@@ -132,7 +137,7 @@ export function LandingComments() {
           ))}
         </View>
       ) : (
-        !loading && (
+        !loading && !failed && (
           <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: align }}>
             Még nem érkezett üzenet. Legyél te az első!
           </Text>
@@ -141,6 +146,15 @@ export function LandingComments() {
 
       {loading ? (
         <ActivityIndicator size="small" />
+      ) : failed ? (
+        <View style={{ alignItems: wide ? "flex-start" : "center", gap: Spacing.sm }}>
+          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: align }}>
+            Nem sikerült betölteni az üzeneteket.
+          </Text>
+          <Button mode="outlined" compact onPress={loadMore} style={{ borderRadius: 999 }}>
+            Újra
+          </Button>
+        </View>
       ) : (
         hasMore && (
           <Button mode="text" compact onPress={loadMore} style={{ alignSelf: "center" }}>
